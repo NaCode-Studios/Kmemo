@@ -39,6 +39,7 @@ internal object Journal {
     private const val REMOVE = 'R'
     private const val CLEAR = 'C'
     private const val TAG = 'T'
+    private const val KINDS = "$PUT$REMOVE$CLEAR$TAG"
 
     /**
      * Base 36 for the float bits: shorter than decimal, exact either way.
@@ -80,6 +81,13 @@ internal object Journal {
             field(optional(record.scope))
         }
     }
+
+    /**
+     * Whether [text] can be a journal, whole or torn anywhere: a kind character and the length of the
+     * first field. Rewriting what [decode] could not read is only right for a file this store wrote.
+     */
+    fun canBeJournal(text: String): Boolean =
+        text.isEmpty() || text[0] in KINDS && (text.length == 1 || text[1] in '0'..'9')
 
     /** What a journal held. [torn] is true when its tail did not parse and was left out. */
     class Replay(val records: List<Record>, val torn: Boolean)

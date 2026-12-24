@@ -36,6 +36,8 @@ that capitalizes its nouns should set `capitalizesNouns = true`.
 A journal that was cut short by a crash is repaired the first time it is opened. Entries written after such
 a crash by an earlier version cannot be recovered, and are paid for again as misses.
 
+A path that names a file `FileStore` did not write now fails with an `IllegalStateException` on first use.
+
 ## If you read `CacheLookup.Miss.detail`
 
 Its wording changed for a miss under the threshold. It is meant for a log. `reason` and `bestSimilarity`

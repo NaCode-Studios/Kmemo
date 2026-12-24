@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -180,6 +181,33 @@ class FileStorePersistenceTest {
         val reopened = FileStore(path)
         assertEquals(2, reopened.size())
         assertEquals("c", reopened.search("default", floatArrayOf(0f, 0f, 1f), 5).first().entry.id)
+    }
+
+    /** A torn journal is rewritten, so a path that names something else must not be taken for one. */
+    @Test
+    fun `a file that is not a journal is refused and left as it was`() = runTest {
+        val file = JournalFile(path)
+        for (content in listOf("Shopping list: milk", "{}", "Paris, 3 May", "\n")) {
+            file.replace(content)
+
+            assertFailsWith<IllegalStateException> { FileStore(path).put(entry("a")) }
+
+            assertEquals(content, file.readTextOrNull())
+        }
+    }
+
+    @Test
+    fun `a journal torn in its very first record opens empty and is usable`() = runTest {
+        FileStore(path).put(entry("a"))
+        val file = JournalFile(path)
+        val whole = assertNotNull(file.readTextOrNull())
+        for (length in listOf(1, 2, 3, whole.length - 1)) {
+            file.replace(whole.substring(0, length))
+
+            FileStore(path).put(entry("b"))
+
+            assertEquals(1, FileStore(path).size(), "torn after $length characters")
+        }
     }
 
     @Test

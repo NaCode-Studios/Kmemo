@@ -61,6 +61,8 @@ Code written against `2.3` compiles unchanged and has to be recompiled. The type
 - On iOS, macOS, Linux and Windows, `FileStore` deleted its journal before moving the compacted one into
   place, so a process that died in between lost the cache, and it ignored a move that failed. It now replaces
   the journal in one step and reports a failure.
+- `FileStore` took any file for a journal and appended to it. It now refuses one that does not start like a
+  journal and leaves it as it was.
 - `explain` judged candidates by the global threshold in a scope that has its own, could not be given the
   conversation a lookup was given, and could read an unpartitioned scope with `requireTenant` on. A miss also
   named the global threshold.
