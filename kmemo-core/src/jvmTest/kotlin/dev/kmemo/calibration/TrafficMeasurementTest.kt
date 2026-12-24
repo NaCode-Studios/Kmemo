@@ -44,21 +44,41 @@ class TrafficMeasurementTest {
     }
 
     /**
+     * The README says two things about the streams in words: that the reported bound held in every draw, and
+     * that every guard together is worth about what a slightly higher threshold is.
+     */
+    @Test
+    fun `publish what the README says about the streams`() {
+        val streams = listOf(PromptStream.SEARCH to 0.3, PromptStream.ARENA to 0.15).map { (name, budget) ->
+            val stream = PromptStream.load(name)
+                ?: return PublishedFigures.skipped("traffic.readme", "the prompt streams are not fetched")
+            stream to budget
+        }
+        for ((stream, _) in streams) {
+            val guarded = stream.measured(stream.replay.under(0.90))
+            val asGood = (90..95).map { stream.measured(stream.replay.under(it / 100.0, emptyList())) }.any {
+                it.wrongPerThousand <= guarded.wrongPerThousand && it.reused >= guarded.reused - 0.01
+            }
+            assertTrue(asGood, "no threshold up to 0.95 does what every guard does at 0.90")
+        }
+        val kept = streams.sumOf { (stream, budget) -> draws(stream, budget).count { it.second } }
+        PublishedFigures.check(
+            id = "traffic.readme",
+            command = "./gradlew :kmemo-core:jvmTest --tests '*TrafficMeasurementTest*'",
+            claims = listOf("$kept draws out of ${streams.size * DRAWS}"),
+            documents = listOf(PublishedFigures.README),
+        )
+    }
+
+    /**
      * One log gives one sample, and a sample of 300 is small enough for luck to matter. So the policy is
      * chosen twenty times, on twenty samples, and what is published is the middle one and how often the
      * report kept its word.
      */
     private fun calibrated(name: String, stream: PromptStream, budget: Double): List<String> {
-        val candidates = stream.replay.sample(stream.size).filter { it.promptIndex < stream.size / 2 }
-        var kept = 0
-        val runs = (0 until DRAWS).map { seed ->
-            val labelled = candidates.shuffled(Random(seed)).take(LABELS)
-                .map { it.labelled(stream.sameAnswer(it.promptIndex, it.cachedIndex)) }
-            val report = PolicyCalibrator.choose(labelled, maxWrongShare = budget, seed = seed)
-            val found = stream.measured(stream.replay.under(checkNotNull(report.policy) { "$name, draw $seed" }))
-            if (found.wrongShare <= checkNotNull(report.measured).wrongShareHigh) kept++
-            found
-        }
+        val draws = draws(stream, budget)
+        val runs = draws.map { it.first }
+        val kept = draws.count { it.second }
         assertTrue(kept >= DRAWS * 9 / 10, "$name: the reported bound held in $kept of $DRAWS draws")
         val middle = Measured(
             runs.map { it.reused }.median(),
@@ -69,6 +89,18 @@ class TrafficMeasurementTest {
             row(name, "calibrated, at most ${percent(budget)} wrong", middle),
             "$kept of the $DRAWS on `$name`",
         )
+    }
+
+    /** What each chosen policy did on the second half, and whether that stayed under the bound it reported. */
+    private fun draws(stream: PromptStream, budget: Double): List<Pair<Measured, Boolean>> {
+        val candidates = stream.replay.sample(stream.size).filter { it.promptIndex < stream.size / 2 }
+        return (0 until DRAWS).map { seed ->
+            val labelled = candidates.shuffled(Random(seed)).take(LABELS)
+                .map { it.labelled(stream.sameAnswer(it.promptIndex, it.cachedIndex)) }
+            val report = PolicyCalibrator.choose(labelled, maxWrongShare = budget, seed = seed)
+            val found = stream.measured(stream.replay.under(checkNotNull(report.policy) { "draw $seed" }))
+            found to (found.wrongShare <= checkNotNull(report.measured).wrongShareHigh)
+        }
     }
 
     private fun PromptStream.measured(outcome: ReplayOutcome): Measured {

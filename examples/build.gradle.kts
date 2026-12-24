@@ -21,9 +21,16 @@ kotlin.sourceSets.test {
 // A runnable demo, not a published library.
 dependencies {
     implementation(project(":kmemo-core"))
-    // The optional persistent-store path (KMEMO_REDIS_URL); the demo runs in-memory without it.
+    implementation(project(":kmemo-embedder-local"))
+    // What the samples in the README use, which are compiled here.
+    implementation(project(":kmemo-micrometer"))
+    implementation(project(":kmemo-slf4j"))
+    // The optional persistent store (KMEMO_REDIS_URL); the demo keeps its entries in memory without it.
     implementation(project(":kmemo-store-redis"))
     implementation(libs.kotlinx.coroutines.core)
+
+    // Quiet on purpose: the demo's output is the point of it.
+    runtimeOnly(libs.slf4j.nop)
 
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -56,6 +63,7 @@ tasks.test {
         "kmemo.ragCorpus.required",
         providers.gradleProperty("ragCorpusRequired").getOrElse("false"),
     )
+    systemProperty("kmemo.version", version.toString())
     systemProperty("kmemo.updateGuardSpec", providers.gradleProperty("updateGuardSpec").getOrElse("false"))
     // Read by path, which Gradle cannot see: without these a corpus fetched again, or a document edited,
     // would leave the previous result standing in the build cache.
@@ -63,7 +71,7 @@ tasks.test {
         .withPropertyName("retrievalCorpus")
         .withPathSensitivity(PathSensitivity.NONE)
         .optional()
-    inputs.files(rootProject.files("README.md", "docs/MEASUREMENTS.md", "docs/figures.json"))
+    inputs.files(rootProject.files("README.md", "examples/README.md", "docs/MEASUREMENTS.md", "docs/figures.json"))
         .withPropertyName("publishedDocuments")
         .withPathSensitivity(PathSensitivity.RELATIVE)
     outputs.dir(layout.buildDirectory.dir("figures")).withPropertyName("measuredFigures").optional()

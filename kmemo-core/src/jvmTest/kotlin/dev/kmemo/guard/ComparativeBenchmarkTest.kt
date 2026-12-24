@@ -46,16 +46,17 @@ class ComparativeBenchmarkTest {
         )
     }
 
-    /** What the guards add to a cache that already exists, which is the claim the Python package makes. */
+    /** The README and MEASUREMENTS.md say this in words, so the words are held to it here. */
     @Test
-    fun `in front of either cache the guards remove wrong answers and few right ones`() {
+    fun `in front of either cache the guards remove half to three quarters of the wrong answers`() {
         for (corpus in CORPORA) {
             val scores = configurations(corpus).associate { (name, serves) -> name to score(corpus, serves) }
             for (cache in listOf(GPTCACHE, SPRING_AI)) {
                 val alone = scores.getValue(cache)
                 val guarded = scores.getValue("$cache, with the guards")
-                assertTrue(guarded.servedWrong * 3 <= alone.servedWrong * 2, "${corpus.name}, $cache: $guarded")
-                assertTrue(guarded.servedRight * 5 >= alone.servedRight * 4, "${corpus.name}, $cache: $guarded")
+                val removed = 1 - guarded.servedWrong.toDouble() / alone.servedWrong
+                assertTrue(removed in 0.5..0.75, "${corpus.name}, $cache: $removed of the wrong answers removed")
+                assertTrue(alone.servedRight - guarded.servedRight <= 2, "${corpus.name}, $cache: $guarded")
             }
         }
     }

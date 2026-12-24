@@ -304,6 +304,20 @@
             ]
         },
         {
+            "id": "readme.opening",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*OpeningExampleTest*'",
+            "reproducibleOutsideTheJvm": false,
+            "claims": [
+                "| no | 0.967 | 0.963 | 0.948 |",
+                "| yes | 0.927 | 0.887 | 0.928 |",
+                "1,799 dollars",
+                "it costs 2,532"
+            ],
+            "documents": [
+                "README.md"
+            ]
+        },
+        {
             "id": "structure.reading",
             "command": "./gradlew :kmemo-core:jvmTest --tests '*StructureReadingTest*'",
             "reproducibleOutsideTheJvm": false,
@@ -314,6 +328,17 @@
             ],
             "documents": [
                 "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "traffic.readme",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*TrafficMeasurementTest*'",
+            "reproducibleOutsideTheJvm": false,
+            "claims": [
+                "40 draws out of 40"
+            ],
+            "documents": [
+                "README.md"
             ]
         },
         {
