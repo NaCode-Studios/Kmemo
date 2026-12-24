@@ -1,105 +1,58 @@
 # Your semantic cache has a false-hit problem
 
-*A write-up on why a semantic LLM cache needs guards rather than just a threshold, with the honest numbers
-behind kmemo. Draft for a blog post / Kotlin Weekly / r/Kotlin.*
+Two people ask a language model the same thing in different words. A semantic cache notices and pays for one
+answer. The recipe fits in three lines: embed the prompt, find the nearest one you have stored, and reuse
+its answer if the similarity is above a threshold.
 
----
+Here are two pairs of prompts, scored by bge-small-en-v1.5.
 
-Caching LLM calls by meaning instead of by exact bytes is an obvious win: two users ask the same
-question worded differently, and you pay for the model once. The usual recipe is three lines: embed
-the prompt, find the nearest cached prompt, and if the cosine similarity clears some threshold, serve
-its answer.
+- "What causes jet lag?" and "Why do people get jet lag?" score 0.927. One answer does for both.
+- "Monthly payment on a 300000 mortgage at 6 percent over 30 years?" and the same question over 15 years
+  score 0.967. The first is 1,799 dollars a month and the second is 2,532.
 
-That recipe has a failure mode most people discover in production.
+The pair that needs two answers is the closer one. Two other models put the pairs in the same order. Any
+threshold low enough to reuse the first answer also reuses the second, and the person who asked about 15
+years is told 1,799 dollars. Nothing fails, and the logs show a hit.
 
-## The failure mode is not a miss
+## Reading the text
 
-The cost of a semantic cache getting it wrong is **asymmetric**. A wrong *rejection*, missing a hit
-you could have served, costs you one API call. A wrong *acceptance*, serving a cached answer to a
-question it does not answer, costs you a **wrong answer** shipped to a user, with your logo on it.
+Some of these are easy to catch once you look at the words. The two mortgage questions differ by a number.
+Others differ by a name, a unit, a date, or `enable` against `disable`. A few rules find that in
+microseconds and with no model, and can only refuse: they never make the cache serve something it would not
+have served.
 
-And the wrong acceptances are not rare edge cases. Consider:
+I wrote eleven of them for [Kmemo](https://github.com/NaCode-Studios/Kmemo), a semantic cache for Kotlin, and
+two sets of test pairs to see how well they worked. They stopped about 70% of the near misses and kept 88%
+of the real rewordings.
 
-```
-Convert 100 USD to EUR
-Convert 250 USD to EUR
-```
+## Then I measured it on somebody else's questions
 
-Every mainstream embedding model places these at around **0.99** cosine similarity. They are, by every
-signal a vector gives you, the same question. There is no threshold that accepts real paraphrases and
-rejects that pair, because on the similarity axis that pair is *closer together* than most genuine
-paraphrases are. Turn the threshold up until the near-miss is rejected and you have rejected most of
-your real hits too.
+I had written the pairs and the rules. So I took 5,296 pairs from Quora, labelled by Quora. The rules still
+stopped 65% of the near misses, but they kept 79% of the rewordings, so one good answer in five was thrown
+away. On PAWS, a set built to defeat anything that compares words, they stopped 14%.
 
-The same shape shows up everywhere once you look:
+Then I gave the threshold the same chance. If you tune one on those Quora pairs until it keeps as many
+rewordings as the rules do, it stops more near misses than they do. On my own pairs it is the other way
+round, by up to five times.
 
-- `What is the capital of Austria` vs `…of Australia`: two letters, one continent.
-- `How do I enable 2FA` vs `How do I disable 2FA`: one flipped verb, the opposite answer.
-- `boiling point of ethanol` vs `…of methanol`: one letter, a different chemical.
-- `deworm a puppy` vs `deworm an adult dog`: same words, a different dose.
+Last, I replayed two public logs of ten thousand prompts each, in order. On search engine queries, a
+threshold of 0.90 served a wrong answer 47% of the time it served one. On prompts written to chat models the
+same 0.90 was about as good as a setting gets. The rules did no better than a slightly higher threshold on
+either.
 
-A similarity threshold cannot see any of these. It is reading the wrong signal.
+## What I take from it
 
-## Guards: read the text, not just the vector
+There is no threshold to recommend, and no set of rules either. The right setting depends on the embedding
+model and on what people ask, and the same number is fine for one log and terrible for another.
 
-kmemo's answer is to treat similarity as the **first** filter, not the only one. A candidate that
-clears the threshold is then read *as text* by a chain of small, cheap **guards**, each looking for
-concrete evidence that the two questions must have different answers:
+You can find yours in an afternoon. Take two or three hundred prompts from your log, each beside the nearest
+earlier one, and mark whether one answer would do for both. Choose the setting on half of them and count
+the wrong answers on the other half. I tried this on both logs with 300 labels at a time. The upper bound it
+gave held on the traffic that came after, in 40 draws out of 40.
 
-- a **numeric** guard (`100` ≠ `250`),
-- a **unit** guard (`km` ≠ `miles`, `USD` ≠ `GBP`),
-- an **entity** guard (`Austria` ≠ `Australia`),
-- an **antonym** guard (`enable` ↔ `disable`),
-- a **negation** guard (`should` vs `should not`),
-- a **temporal** guard (`today` vs `tomorrow`),
+If you do one thing before you turn a semantic cache on, do that. The number you get is the share of reused
+answers that will be wrong, and you want to know it before your users find out.
 
-…and a few more. A guard never *accepts*. It can only veto. If any guard finds a reason the answers
-must differ, the lookup misses and you call the model. The design rule is strict: **a guard may never
-reject a genuine paraphrase.** A marker earns its place in a guard only if adding it will not turn a
-real hit into a miss. When the lexical guards cannot see the difference, as the ethanol/methanol case
-needs world knowledge, an optional `Verifier` (a cheap model call) is the last line.
-
-## The honest part: measure it, don't assert it
-
-Anyone can claim their cache is safe. The only way to know is a labelled corpus with a **blind
-validation split**, near-miss pairs and paraphrase pairs the guards were never tuned against, and
-then reporting the numbers, including where the guards fail.
-
-On kmemo's blind validation split:
-
-- **near misses rejected: 67%.** Two thirds of the dangerous pairs are caught by lexical guards alone,
-  before any model call.
-- **paraphrases kept: 88%.** The guards leave the large majority of genuine hits intact.
-
-Neither number is 100%, and the write-up says so. The remaining third of near misses are the
-world-knowledge cases the `Verifier` exists to cover; the 12% of paraphrases lost are the price of
-never shipping a wrong answer, and each one costs a single API call. That is the asymmetry the whole
-library is built around, stated as a reproducible figure rather than a slogan.
-
-## What it looks like
-
-```kotlin
-val cache = SemanticCache(embedder)               // your embedder; kmemo ships none
-
-val answer = cache.getOrPut(prompt) { llm.complete(it) }
-```
-
-That is the whole hot path. `getOrPut` embeds once, checks the threshold, runs the guards, and either
-serves a cached answer or calls your model and caches the result. Everything else, the store (Redis,
-pgvector, in-memory), metrics, the Spring AI advisor and the LangChain4j wrapper, is opt-in around that
-core, which depends on nothing but Kotlin coroutines.
-
-Try the near-miss for yourself:
-
-```bash
-./gradlew :examples:run
-```
-
-## Takeaway
-
-If you are caching LLM calls by similarity alone, you are shipping wrong answers at whatever rate your
-traffic contains near-misses, and you have no number for that rate. A semantic cache's job is not to
-maximize hit rate; it is to maximize hit rate **subject to never serving a wrong answer**. That is a
-different, harder, and much more useful problem, and it is worth measuring honestly.
-
-*kmemo is Apache-2.0, on Maven Central. Guards, corpus, and numbers are all in the open.*
+Kmemo has a [command that does it on your log](../../README.md#try-it-on-your-own-log), without an API key
+and without serving anything. The [measurements](../MEASUREMENTS.md) are published with the commands that
+produce them.

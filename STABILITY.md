@@ -18,8 +18,6 @@ is in effect, and `2.0` renews it for the `2.x` line. What `2.0` broke and how t
   `componentN` signature, so code compiled against the previous version must be **recompiled**, though no
   source has to change. Patch releases never do this. Wherever it happens it is named under `### Changed`
   in the [CHANGELOG](CHANGELOG.md), listing the affected types, so a recompile is never a surprise.
-  (This said `### Notes` until `2.1.0`. Keep a Changelog does not define that heading and the library
-  audit rejects it, so the information moved under `### Changed` and nothing else about it changed.)
   Refusing this outright would mean a major bump for every new counter on `CacheStats`, which prices
   ordinary additive work at the cost of an ecosystem migration.
 - **Every public-API change is tracked, never silent.** The binary-compatibility-validator holds each
@@ -27,8 +25,14 @@ is in effect, and `2.0` renews it for the `2.x` line. What `2.0` broke and how t
   change, and it is then called out in the CHANGELOG. Since `2.0`, `kmemo-core` is also held to a
   `*.klib.api` dump covering its nine non-JVM targets, so a change that is invisible on the JVM cannot
   break an iOS or a browser consumer unnoticed.
+- **What a guard decides is behaviour, not API.** A minor release may change which pairs a default guard
+  refuses. The change is named in the [CHANGELOG](CHANGELOG.md) with its effect on every split, and no
+  published floor is lowered to make room for it. Pin `guards` to a list you built if you need it fixed.
+- **`kmemo-replay.jar` and the Python package** carry the version of the library. The command's options and
+  the package's public names follow the same policy. The text the command prints does not.
 - **Minor releases** add capability compatibly; **patch releases** are bug fixes.
-- Adapters and integrations (`kmemo-store-*`, `kmemo-spring-*`, `kmemo-langchain4j`, `kmemo-ktor`) may
+- Adapters and integrations (the stores other than `kmemo-store-tck`, `kmemo-embedder-local`,
+  `kmemo-spring-*`, `kmemo-langchain4j`, `kmemo-ktor`, `kmemo-micrometer`, `kmemo-slf4j`, `kmemo-otel`) may
   move faster than the core to keep pace with the frameworks they wrap, but stay within semver.
 
 ## Releases
@@ -81,8 +85,8 @@ is a starting point to calibrate against your own model and traffic, not a unive
 
 | Default | Value | Why |
 | --- | --- | --- |
-| `threshold` | `0.95` | Deliberately tight. The same prompt pair scores 0.86 with one embedding model and 0.94 with another, so no library default is right for everyone; this one errs toward a miss. Calibrate with `ThresholdCalibrator`. |
+| `threshold` | `0.95` | Deliberately tight. The same prompt pair scores 0.86 with one embedding model and 0.94 with another, so no library default is right for everyone; this one errs toward a miss. `PolicyCalibrator` picks one for your model and traffic. |
 | `candidates` | `5` | Enough to recover when a guard vetoes the closest entry and the second-nearest is a correct answer, without scanning the whole scope. |
-| `guards` | `MatchGuards.standard()` | Every guard that pays for itself on the corpus, ordered cheapest-and-most-decisive first, tuned to reject **no** genuine paraphrase. |
+| `guards` | `MatchGuards.standard()` | Every guard, cheapest first. They suit prompts that differ by an amount, a name or a date. They refuse about one genuine paraphrase in five on questions from the public, so calibrate before you rely on them there. |
 | `coalesceConcurrentMisses` | `true` | A cold cache under load is where duplicate model calls are most expensive and most likely; the first caller computes, the rest wait. |
 | `embedFailurePolicy` | `PROPAGATE` | A failing embedder should be visible in your metrics and retries, not silently turn the cache into a pass-through. |

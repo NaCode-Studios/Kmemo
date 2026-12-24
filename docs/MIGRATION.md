@@ -3,6 +3,49 @@
 One section per hop, newest first. Nothing here is a break you can hit by upgrading alone: every item
 says who it affects, and most readers affected by none of them change a version number and stop.
 
+# Migrating from 2.3 to 2.4
+
+Change the version, recompile, and stop, unless one of the headings below is about something you use.
+
+## Recompile
+
+`GuardVocabulary` gained parameters with defaults and `SemanticCache.explain` gained one, so code compiled
+against `2.3` has to be recompiled. No source has to change.
+
+## The default guards refuse a little less
+
+`SubstitutionGuard` accepts a pair whose only difference is two generic words that mean the same thing in a
+question, such as `best` and `greatest`. Expect a few more hits. No corpus in this repository lost a catch
+to it. If one of those words separates two answers in your domain, take it out of the vocabulary:
+
+```kotlin
+val vocabulary = GuardVocabulary.ENGLISH.copy(interchangeable = emptySet())
+val cache = semanticCache(embedder) { guards = MatchGuards.standard(vocabulary) }
+```
+
+## Guards for Italian, Spanish, German and French changed
+
+`MatchGuards.standard("it")` and the others now read every list in their own language, where some lists were
+English before. German is the one that changes: on PAWS-X it keeps 756 of 895 paraphrases where it kept 330,
+and it stops 89 of 1,073 near misses where it stopped 694. Spanish and French decide as they did there. If you
+build a `GuardVocabulary` for another language, the new lists default to the English ones, and a language
+that capitalizes its nouns should set `capitalizesNouns = true`.
+
+## If you use `FileStore`
+
+A journal that was cut short by a crash is repaired the first time it is opened. Entries written after such
+a crash by an earlier version cannot be recovered, and are paid for again as misses.
+
+## If you read `CacheLookup.Miss.detail`
+
+Its wording changed for a miss under the threshold. It is meant for a log. `reason` and `bestSimilarity`
+carry the same facts for code.
+
+## Choosing the threshold
+
+`ThresholdCalibrator` still works and still picks a threshold for guards you have already chosen.
+`PolicyCalibrator` picks both, and measures the result on pairs it did not use to choose.
+
 # Migrating from 2.2 to 2.3
 
 `2.3` adds and it does not break. Every published corpus figure still describes the chain you are

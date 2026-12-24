@@ -73,9 +73,9 @@ Kmemo does not call a model and depends on no provider SDK. It sits in front of 
 - **You see the error before your users do.** `PolicyCalibrator` takes labelled pairs and the share of wrong
   answers you accept, and gives you a policy with an upper bound on its error. On two public streams of
   prompts that bound held on the traffic that followed in 40 draws out of 40.
-- **It catches what a threshold cannot.** The guards need no model and no network. Put in front of GPTCache
-  or Spring AI's cache as they ship, they remove between half and three quarters of the wrong answers those
-  serve on this project's pairs, and at most two of the right ones.
+- **It catches what a threshold cannot.** The guards need no model and no network. Put in front of
+  GPTCache's cross-encoder or of Spring AI's cache, they remove between half and three quarters of the wrong
+  answers those serve on this project's pairs, and at most two of the right ones.
 - **It says when it is not worth having.** On those two streams the full set of guards does no better than a
   slightly higher threshold, and on adversarial paraphrases it catches one near miss in seven. Both results
   are [published with the rest](docs/MEASUREMENTS.md), and they are why the calibrator may switch guards off.

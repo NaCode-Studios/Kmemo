@@ -6,6 +6,84 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-24
+
+Tier 13 and Tier 14. The library now helps you choose the threshold and the guards on your own traffic, and
+tells you how many of the reused answers will be wrong. Measured on public streams of prompts, the fixed set
+of guards does no better than a slightly higher threshold, so a fixed set could no longer be the whole answer.
+
+Code written against `2.3` compiles unchanged and has to be recompiled. The types are under Changed.
+
+### Added
+
+- `PolicyCalibrator` (M63) picks the threshold and the guards together from labelled pairs and the share of
+  wrong answers you accept, then measures the choice on pairs that had no part in it. The report carries an
+  upper bound on the error, and `use(policy)` in the builder applies it. On two public streams the bound
+  held in 40 draws of 300 labels out of 40.
+- `TrafficReplay` (M61, M65) replays a log of prompts in order and reports what a cache would have served at
+  a given threshold and set of guards, as a rate per lookup.
+- `kmemo-embedder-local` (M64) embeds text in the process with bge-small-en-v1.5, on the JVM, so that a
+  first try needs no key and no account.
+- `kmemo-replay.jar` (M65), attached to the release, runs a replay on your log from the command line, writes
+  out pairs to label, and prints the policy to use once they are labelled. It serves nothing, and it will not
+  estimate an error rate without labels.
+- A Python package (M66) with the guards, a scorer for any cache, and an adapter for GPTCache. The build
+  compares its verdicts with the Kotlin ones on every pair of every split. It is attached to the release as a
+  wheel.
+- `kmemo-store-tck` is published, so a store written outside this repository can be held to the contract the
+  ones here are.
+- `GuardVocabulary` carries every word list a guard reads (M67). It gains `coordinators`, `comparators`,
+  `abbreviations`, `framingMarkers`, `interchangeable`, `nameSuffixes` and `capitalizesNouns`, the five
+  language packs fill them, and each guard has a `from(vocabulary)`.
+- `MatchGuards.publicQuestions()`, for questions typed by the public. It compares names whatever their case
+  or ending: 24 more paraphrases kept on Quora questions, for 20 more wrong answers out of 2,500.
+- `MatchGuards.strict(vocabulary)`, and `TenantedCache.explain`.
+- Measurements on two streams of ten thousand public prompts (M57), on PAWS-X in German, Spanish and French
+  (M67), and of the caches in GPTCache and Spring AI with and without the guards in front (M59).
+
+### Changed
+
+- **Recompile against this version.** `GuardVocabulary` gained seven parameters with defaults, which changes
+  its constructor and `copy`, and `SemanticCache.explain` gained `context`. No source has to change.
+- `SubstitutionGuard` no longer refuses a pair because it says `best` where the other says `greatest`. Thirty
+  small groups of generic words count as interchangeable, which keeps 14 more paraphrases on Quora questions
+  and loses no catch on any split. Every preset that runs the guard has this.
+- A miss under the threshold gives the similarity to three decimals and names the threshold of its scope. The
+  wording of `CacheLookup.Miss.detail` is different, so read `reason` in code.
+- The documentation no longer says that a threshold cannot do what the guards do. On questions from the
+  public and on PAWS a tuned threshold stops more, and the comparison is published on three models.
+
+### Fixed
+
+- `FileStore` lost everything written after a crash. A record cut short by a dying process stayed in the
+  journal, the next write landed behind it, and the restart after that stopped reading at the break. The
+  journal is now rewritten without the broken record when it is opened.
+- On iOS, macOS, Linux and Windows, `FileStore` deleted its journal before moving the compacted one into
+  place, so a process that died in between lost the cache, and it ignored a move that failed. It now replaces
+  the journal in one step and reports a failure.
+- `explain` judged candidates by the global threshold in a scope that has its own, could not be given the
+  conversation a lookup was given, and could read an unpartitioned scope with `requireTenant` on. A miss also
+  named the global threshold.
+- `MatchGuards.standard("de")` and the other languages used some English word lists whatever the language
+  (M67).
+- The German guards refused 565 of 895 paraphrases on PAWS-X, because German capitalizes every noun and the
+  entity guard took each for a name. They now refuse 139. They also stop 89 of 1,073 near misses where they
+  stopped 694, because most of those were refused for the same wrong reason (M67).
+
+### Internal
+
+- Every published figure is written by the test that measures it (M68), and the build fails when a document
+  says something else. `docs/figures.json` lists them, and a figure the build did not measure is reported.
+- Every Kotlin sample in the README is compiled, and the first one is run and its output compared.
+- The release waits until each module resolves from Maven Central, and records the published artifacts of
+  every version on GitHub. That second step had answered 404 on every release for want of the
+  `artifact-metadata` permission, and nothing went red.
+- The Windows target is tested on Windows. It was only compiled before.
+- `tools/corpus-runner` is gone; the Python package does what it did.
+- The retrieval corpus is pinned to a commit and its hash is checked.
+- Gradle 9.9.4, Lettuce 7.9.0, Micrometer 1.17.1, SLF4J 2.0.20, OpenTelemetry 1.65.0, Spring Boot 4.1.1,
+  Spring AI 2.0.2, LangChain4j 1.25.0, Kdrant 2.4.0, and `actions/setup-java` 6.
+
 ## [2.3.0] - 2026-08-07
 
 Tier 11 and Tier 12: the evidence leaves the repository, and the third that gets through.
@@ -1092,7 +1170,8 @@ First release. Core semantic cache, provider-agnostic, one transitive dependency
 - Published to Maven Central and GitHub Packages under `io.github.nacode-studios` (package
   `dev.kmemo`), with the public API tracked by binary-compatibility-validator (`./gradlew apiCheck`).
 
-[Unreleased]: https://github.com/NaCode-Studios/Kmemo/compare/v2.3.0...HEAD
+[Unreleased]: https://github.com/NaCode-Studios/Kmemo/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/NaCode-Studios/Kmemo/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/NaCode-Studios/Kmemo/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/NaCode-Studios/Kmemo/compare/v2.1.0...v2.2.0
 [2.1.0]: https://github.com/NaCode-Studios/Kmemo/compare/v2.0.0...v2.1.0
