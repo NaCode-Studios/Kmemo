@@ -3,9 +3,12 @@ package dev.kmemo
 import dev.kmemo.fixtures.ConceptEmbedder
 import dev.kmemo.fixtures.CountingEmbedder
 import dev.kmemo.fixtures.HashingEmbedder
+import dev.kmemo.guard.MatchGuards
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
+import kotlin.test.assertContains
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -94,6 +97,34 @@ class ShadowAndConversationTest {
 
         assertEquals(0.5, cache.explain("prompt", scope = "a").threshold)
         assertEquals(0.95, cache.explain("prompt", scope = "b").threshold)
+    }
+
+    @Test
+    fun `explain and a miss judge by the threshold of the scope`() = runTest {
+        val cache = SemanticCache(
+            ConceptEmbedder(),
+            threshold = 0.1,
+            thresholds = mapOf("strict" to 0.99),
+            guards = MatchGuards.none(),
+        )
+        cache.put("how do I reverse a list", "use reversed()", scope = "strict")
+
+        val asked = "how do I invert a list"
+        val miss = assertIs<CacheLookup.Miss>(cache.lookup(asked, scope = "strict"))
+        assertContains(miss.detail.orEmpty(), "0.99")
+        val explained = cache.explain(asked, scope = "strict")
+        assertEquals(miss.reason, explained.decision, "an explanation must agree with the lookup it explains")
+        assertFalse(explained.candidates.single().aboveThreshold)
+    }
+
+    @Test
+    fun `explain reads the conversation that lookup reads`() = runTest {
+        val history = listOf("set up a project", "done")
+        val cache = SemanticCache(HashingEmbedder())
+        cache.getOrPut("and now", context = history) { "now add the tests" }
+
+        assertNull(cache.explain("and now", context = history).decision, "the lookup is a hit")
+        assertEquals(MissReason.BELOW_THRESHOLD, cache.explain("and now").decision)
     }
 
     @Test

@@ -14,8 +14,8 @@ public sealed interface GuardVerdict {
  * A veto on a candidate match that already cleared the similarity threshold.
  *
  * Guards exist because cosine similarity is the wrong tool for the last 5% of the decision.
- * `Convert 100 USD to EUR` and `Convert 250 USD to EUR` embed at roughly 0.99 with every mainstream
- * model — no threshold you can set will separate them, and serving the wrong one is a silently
+ * `Convert 100 USD to EUR` and `Convert 250 USD to EUR` score as high as many pairs that do share an
+ * answer, so a threshold cannot tell the two cases apart, and serving the wrong one is a silently
  * incorrect answer rather than a slow one. A guard reads the two prompts as text and looks for
  * concrete evidence that the answers differ: a different number, a different unit, a flipped
  * comparison, a swapped entity.

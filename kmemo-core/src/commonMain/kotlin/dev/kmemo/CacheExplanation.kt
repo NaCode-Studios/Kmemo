@@ -23,7 +23,7 @@ public class CacheExplanation(
     public val prompt: String,
     /** The scope it was evaluated in. */
     public val scope: String,
-    /** The similarity threshold in force for this cache. */
+    /** The similarity threshold in force for this scope. */
     public val threshold: Double,
     /**
      * The nearest entries considered, best-first — at most `candidates` of them, and empty when the

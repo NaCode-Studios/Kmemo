@@ -8,6 +8,7 @@ import dev.kmemo.guard.MatchGuards
 import dev.kmemo.internal.CandidateOrder
 import dev.kmemo.internal.CountMinSketch
 import dev.kmemo.internal.ExactCache
+import dev.kmemo.internal.Format
 import dev.kmemo.internal.GuardChain
 import dev.kmemo.internal.Ids
 import dev.kmemo.internal.KeyedMutex
@@ -55,10 +56,9 @@ import kotlin.time.TimeSource
  * ### Why this is not just a threshold
  *
  * The failure mode of a semantic cache is not a miss, it is a **false hit**: returning a cached
- * answer to a question it does not answer. `Convert 100 USD to EUR` and `Convert 250 USD to EUR`
- * embed at around 0.99 with every mainstream model. There is no threshold that accepts real
- * paraphrases and rejects that pair, because on the similarity axis the pair is *closer* than most
- * paraphrases are.
+ * answer to a question it does not answer. Two questions about the same mortgage over 15 years and over
+ * 30 score higher, on every embedding model measured here, than `What causes jet lag?` and
+ * `Why do people get jet lag?`. A threshold that reuses the second answer also serves the first.
  *
  * So similarity is only the first filter here. Candidates that clear [threshold] are then read as
  * text by a chain of [MatchGuard]s looking for concrete evidence that the answers must differ — a
@@ -82,8 +82,8 @@ import kotlin.time.TimeSource
  * @param embedder turns prompts into vectors; you supply it.
  * @param store where entries live and how they expire. Defaults to a bounded in-memory store.
  * @param threshold minimum cosine similarity for a candidate to be considered at all. The default
- *   is deliberately tight; calibrate it against your own model with
- *   [dev.kmemo.calibration.ThresholdCalibrator] rather than guessing.
+ *   is deliberately tight. [dev.kmemo.calibration.PolicyCalibrator] picks one for your model, together
+ *   with the [guards] worth running beside it.
  * @param guards vetoes applied to candidates that clear [threshold]. [MatchGuards.standard] by
  *   default; [MatchGuards.none] reproduces the naive similarity-only behaviour.
  * @param verifier optional final check, typically a cheap model call, run only on candidates that
@@ -428,11 +428,21 @@ public class SemanticCache(
      * Reach for it when a hit you expected did not happen. [CacheExplanation.decision] says whether
      * the threshold or a guard stood in the way, and [CandidateTrace.guardVerdicts] says which guard
      * and why — across every candidate, so a usable second-nearest entry is visible too.
+     *
+     * @param context the earlier turns, exactly as they were passed to [lookup]. A prompt explained
+     *   without them is a different question.
      */
-    public suspend fun explain(prompt: String, scope: String = DEFAULT_SCOPE): CacheExplanation {
-        val embedding = embed(prompt, scope)
+    public suspend fun explain(
+        prompt: String,
+        scope: String = DEFAULT_SCOPE,
+        context: List<String> = emptyList(),
+    ): CacheExplanation {
+        requireTenanted(scope)
+        val key = keyed(prompt, context)
+        val threshold = thresholdFor(scope)
+        val embedding = embed(key, scope)
         val traces = store.search(scope, embedding, candidates).map { scored ->
-            val verdicts = guardChain.verdicts(prompt, scored.entry)
+            val verdicts = guardChain.verdicts(key, scored.entry)
             CandidateTrace(
                 prompt = scored.entry.prompt,
                 similarity = scored.similarity,
@@ -444,7 +454,7 @@ public class SemanticCache(
                 embedderMatches = scored.entry.embedder == embedderIdentity,
             )
         }
-        return CacheExplanation(prompt, scope, thresholdFor(scope), traces)
+        return CacheExplanation(prompt, scope, threshold, traces)
     }
 
     /**
@@ -752,7 +762,7 @@ public class SemanticCache(
 
         // The same key shape getOrPut coalesces on, separated the same way: a scope and a prompt
         // joined by an ordinary character would let one pair of them spell another.
-        val key = "$scope $prompt"
+        val key = "$scope\u0000$prompt"
         return flow {
             val attachment = streams.joinOrLead(key)
             val shared = attachment.stream
@@ -888,7 +898,6 @@ public class SemanticCache(
         return store.remove(id)
     }
 
-    /** Removes every entry in [scope], or the whole cache when [scope] is `null`. */
     /**
      * Drops every entry carrying [tag], optionally narrowed to [scope], and returns how many went.
      *
@@ -908,6 +917,7 @@ public class SemanticCache(
         return removed
     }
 
+    /** Removes every entry in [scope], or the whole cache when [scope] is `null`. */
     public suspend fun clear(scope: String? = null) {
         exactCache?.clear(scope)
         store.clear(scope)
@@ -990,15 +1000,6 @@ public class SemanticCache(
     }
 
     /**
-     * Records that the embedder failed and the cache stepped aside, then hands the failure back so the
-     * caller can run [compute] uncached.
-     *
-     * The counter moves whether or not anyone is listening — [CacheStats] is the floor of observability
-     * and must answer "how often did the cache step aside" on its own. Only the event construction is
-     * gated on [observed].
-     */
-
-    /**
      * The exact-match layer's answer for ([scope], [prompt]), or `null` when it has nothing.
      *
      * A fresh recall is served as a hit with similarity `1.0` and no timings, which is the honest
@@ -1070,6 +1071,13 @@ public class SemanticCache(
     private fun thresholdFor(scope: String): Double =
         adaptiveThresholds?.recommendationFor(scope) ?: thresholds[scope] ?: threshold
 
+    /**
+     * Records that the embedder failed and the cache stepped aside.
+     *
+     * The counter moves whether or not anyone is listening — [CacheStats] is the floor of observability
+     * and must answer "how often did the cache step aside" on its own. Only the event construction is
+     * gated on [observed].
+     */
     private fun degraded(
         scope: String,
         prompts: List<String>,
@@ -1212,7 +1220,7 @@ public class SemanticCache(
             val best = found.first()
             if (counted) belowThresholdCount.addAndFetch(1)
             rememberMiss(scope, prompt, embedding, counted)
-            return miss(MissReason.BELOW_THRESHOLD, best, "best similarity ${best.similarity} < $threshold")
+            return miss(MissReason.BELOW_THRESHOLD, best, belowThreshold(best, scope))
                 .also { emitMiss(scope, prompt, it, embedNanos, searchNanos, verifierNanos, counted) }
         }
 
@@ -1302,6 +1310,11 @@ public class SemanticCache(
         if (counted) negativeCache?.put(scope, prompt, embedding)
     }
 
+    /** The threshold is the scope's own, which is the one that refused it and the one to change. */
+    private fun belowThreshold(best: ScoredEntry, scope: String): String =
+        "best similarity ${Format.fixed(best.similarity, SIMILARITY_DECIMALS)} is under " +
+            "${thresholdFor(scope)}, the threshold here"
+
     private class Refusal(
         val reason: MissReason,
         val candidate: ScoredEntry,
@@ -1315,10 +1328,10 @@ public class SemanticCache(
      *
      * Two conditions, and the second is the one that makes this safe. Similarity alone decides which
      * entries are *candidates* for merging, exactly as it decides which are candidates for serving —
-     * and it is just as wrong on its own here. `Convert 100 USD to EUR` and `Convert 250 USD to EUR`
-     * embed at 0.99, so a similarity-only rule would delete one answer and leave the other to be served
-     * for both questions: the false hit this library exists to prevent, arriving through the write path
-     * instead of the read path. So the guards decide, the same guards, in both directions, and only a
+     * and it is just as wrong on its own here. A similarity-only rule would delete the answer for a
+     * 15-year mortgage because the one for 30 years is close, and leave one answer to be served for both
+     * questions: the false hit this library exists to prevent, arriving through the write path instead
+     * of the read path. So the guards decide, the same guards, in both directions, and only a
      * pair they would have served for each other is merged.
      *
      * The new entry wins because it is the fresher answer to the same question.
@@ -1482,7 +1495,7 @@ public class SemanticCache(
         return false
     }
 
-    private fun sightingKey(scope: String, prompt: String): String = "$scope $prompt"
+    private fun sightingKey(scope: String, prompt: String): String = "$scope\u0000$prompt"
 
     /**
      * Seeds the cache with known prompt/response pairs, embedding them in **one batch call** where the
@@ -1532,6 +1545,8 @@ public class SemanticCache(
          * prompt or a second tenant shares the cache, pass an explicit scope instead.
          */
         public const val DEFAULT_SCOPE: String = "default"
+
+        private const val SIMILARITY_DECIMALS = 3
 
         /**
          * Conservative by design.

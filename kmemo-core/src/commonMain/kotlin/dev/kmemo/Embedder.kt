@@ -1,9 +1,9 @@
 package dev.kmemo
 
 /**
- * Turns text into a vector. kmemo ships no embedding implementation on purpose: you bring your own
- * (OpenAI, Cohere, Voyage, a local ONNX model, whatever your stack already pays for), and kmemo
- * stays free of provider SDKs.
+ * Turns text into a vector. You bring your own (OpenAI, Cohere, Voyage, whatever your stack already
+ * pays for), and this module stays free of provider SDKs. On the JVM, `LocalEmbedder` in
+ * `kmemo-embedder-local` runs a small English model in the process and needs neither.
  *
  * Implementations must be **deterministic and stable**: the same text must map to the same vector
  * for the lifetime of a cache, and every vector must have the same dimension.
@@ -16,10 +16,9 @@ package dev.kmemo
  *
  * ### On the native targets and on wasm, an embedder is a network call
  *
- * That sentence is the consequence of the four options above and it was never written down. Three of
- * them are network providers, and the fourth runs only on the JVM: there is no framework-neutral
- * multiplatform embedder in the Kotlin ecosystem, only a demonstration wrapper around ONNX Runtime
- * with no releases and a Gemma-focused binding under a licence that rules it out for most consumers.
+ * There is no framework-neutral multiplatform embedder in the Kotlin ecosystem, only a demonstration
+ * wrapper around ONNX Runtime with no releases and a Gemma-focused binding under a licence that rules
+ * it out for most consumers.
  *
  * It matters because a semantic cache exists to avoid a round trip to a model. If deciding whether to
  * serve from cache needs a round trip to an embedding API, the saving is the difference between two
@@ -32,7 +31,7 @@ package dev.kmemo
  * 42 MB of encoder weights and a 46 MB vocabulary table beside them. An embedding API answers in 50 to
  * 200 ms, on hardware slower than the machine that measured this, so a pure-Kotlin on-device embedder
  * would be an order of magnitude slower than the call it exists to avoid. `OnDeviceEmbeddingTest` is
- * the measurement and the README carries the decision that follows from it.
+ * the measurement, and `docs/MEASUREMENTS.md` has the decision that follows from it.
  *
  * So on `iosArm64`, `macosArm64`, `linuxX64`, `mingwX64`, `js` and `wasmJs`, plan for a network
  * embedder, or supply a platform-native inference runtime through this seam yourself.
