@@ -1,0 +1,14 @@
+public final class dev/kmemo/embedder/local/LocalEmbedder : dev/kmemo/Embedder {
+	public static final field Companion Ldev/kmemo/embedder/local/LocalEmbedder$Companion;
+	public static final field THRESHOLD D
+	public fun <init> ()V
+	public fun <init> (Lkotlinx/coroutines/CoroutineDispatcher;)V
+	public synthetic fun <init> (Lkotlinx/coroutines/CoroutineDispatcher;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun embed (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun embedAll (Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun getIdentity ()Ljava/lang/String;
+}
+
+public final class dev/kmemo/embedder/local/LocalEmbedder$Companion {
+}
+

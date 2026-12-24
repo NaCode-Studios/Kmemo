@@ -171,6 +171,8 @@ apiValidation {
     ignoredProjects.add("kmemo-bom")
     // examples is a runnable demo, not a published library.
     ignoredProjects.add("examples")
+    // kmemo-replay is a command: people run it, nothing links against it.
+    ignoredProjects.add("kmemo-replay")
 }
 
 // Aggregate the documented modules into one HTML API site, published to GitHub Pages by docs.yml.
@@ -184,6 +186,11 @@ dependencies {
     dokka(project(":kmemo-spring-boot-starter"))
     dokka(project(":kmemo-spring-ai"))
     dokka(project(":kmemo-langchain4j"))
+    dokka(project(":kmemo-embedder-local"))
+    dokka(project(":kmemo-otel"))
+    dokka(project(":kmemo-store-file"))
+    dokka(project(":kmemo-store-qdrant"))
+    dokka(project(":kmemo-store-tck"))
     dokka(project(":kmemo-ktor"))
     dokka(project(":kmemo-guard-tck"))
 }
