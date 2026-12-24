@@ -1,5 +1,6 @@
 package dev.kmemo.guard
 
+import dev.kmemo.figures.PublishedFigures
 import dev.kmemo.fixtures.Corpus
 import dev.kmemo.fixtures.CorpusPair
 import dev.kmemo.fixtures.ExternalCorpus
@@ -10,6 +11,7 @@ import dev.kmemo.fixtures.TUNED_CORPUS
 import dev.kmemo.fixtures.VALIDATION_CORPUS
 import java.io.File
 import java.util.Locale
+import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -41,6 +43,35 @@ import kotlin.test.assertTrue
  * a wrong answer costs them, which is the judgement this milestone exists to hand back to them.
  */
 class VerifierCostTest {
+
+    /** The table, and the price of one wrong answer avoided. */
+    @Test
+    fun `publish the cost`() {
+        val splits = splits()
+        if (splits.size < 4) {
+            return PublishedFigures.skipped("verifier.cost", "tools/external-corpus/fetch.py has not run")
+        }
+        val residual = ResponseCorpus.nearMisses.flatMap { it.scenarios() }.filter { serves(it.query, it.cachedPrompt) }
+        val caught = residual.count { ReferenceVerifier.verdictFor(it.query, it.cachedPrompt)?.served == false }
+        val tokens = residual.sumOf { tokensOf(it.query, it.cachedPrompt) }
+        val command = "./gradlew :kmemo-core:jvmTest --tests '*VerifierCostTest*'"
+        PublishedFigures.check(
+            id = "verifier.cost",
+            command = command,
+            claims = splits.map { cost(it) }.map { c ->
+                String.format(
+                    Locale.ROOT, "| %s | %,d | %,d | %.2f | %.1f | %,d |",
+                    c.split, c.lookups, c.invocations, c.invocationsPerLookup, c.tokensPerInvocation, c.tokensSpent,
+                )
+            } + String.format(Locale.ROOT, "**%d false hits avoided**, %,d tokens", caught, tokens),
+        )
+        PublishedFigures.check(
+            id = "verifier.costPerCatch",
+            command = command,
+            claims = listOf("${(tokens.toDouble() / caught).roundToInt()} tokens per avoided false hit"),
+            documents = listOf(PublishedFigures.README, PublishedFigures.MEASUREMENTS),
+        )
+    }
 
     @Test
     fun `emit the verifier cost report`() {

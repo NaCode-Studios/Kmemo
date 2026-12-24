@@ -1,155 +1,383 @@
 {
-    "about": "Every figure the published documents carry, with the command that produces it and, where this build can render it, the exact line the document must contain. tools/figures/check.py re-runs the document half with no Gradle and no Kotlin; tools/corpus-runner recomputes the corpus figures from the published specification with no JVM at all.",
-    "generatedBy": "PublishedFiguresTest",
-    "documents": [
-        "README.md",
-        "docs/MEASUREMENTS.md"
-    ],
+    "about": "Every figure the published documents carry: the command that measures it and the exact lines the documents must contain. Each entry is written by the test that measures it. tools/figures/check.py repeats the comparison with no Gradle and no Kotlin; tools/corpus-runner recomputes the entries marked reproducibleOutsideTheJvm from the published specification.",
     "figures": [
         {
-            "id": "corpus.tuned",
-            "command": "./gradlew :kmemo-core:jvmTest --tests '*CorpusTest*' --tests '*QqpCorpusTest*' --tests '*ExternalCorpusTest*'",
-            "reproducibleOutsideTheJvm": true,
-            "claim": "| tuned | in-sample, not evidence | in-sample, not evidence |",
-            "documents": [
-                "README.md",
-                "docs/MEASUREMENTS.md"
-            ],
-            "note": null
-        },
-        {
-            "id": "corpus.held-out",
-            "command": "./gradlew :kmemo-core:jvmTest --tests '*CorpusTest*' --tests '*QqpCorpusTest*' --tests '*ExternalCorpusTest*'",
-            "reproducibleOutsideTheJvm": true,
-            "claim": "| held-out | 71% ±9 (61/86) | 88% ±10 (37/42) |",
-            "documents": [
-                "README.md",
-                "docs/MEASUREMENTS.md"
-            ],
-            "note": null
-        },
-        {
-            "id": "corpus.validation",
-            "command": "./gradlew :kmemo-core:jvmTest --tests '*CorpusTest*' --tests '*QqpCorpusTest*' --tests '*ExternalCorpusTest*'",
-            "reproducibleOutsideTheJvm": true,
-            "claim": "| validation | 68% ±9 (69/102) | 88% ±9 (45/51) |",
-            "documents": [
-                "README.md",
-                "docs/MEASUREMENTS.md"
-            ],
-            "note": null
-        },
-        {
-            "id": "corpus.qqp",
-            "command": "./gradlew :kmemo-core:jvmTest --tests '*CorpusTest*' --tests '*QqpCorpusTest*' --tests '*ExternalCorpusTest*'",
-            "reproducibleOutsideTheJvm": true,
-            "claim": "| qqp | 65% ±2 (1634/2500) | 79% ±2 (2205/2796) |",
-            "documents": [
-                "README.md",
-                "docs/MEASUREMENTS.md"
-            ],
-            "note": null
-        },
-        {
-            "id": "corpus.external",
-            "command": "./gradlew :kmemo-core:jvmTest --tests '*CorpusTest*' --tests '*QqpCorpusTest*' --tests '*ExternalCorpusTest*'",
-            "reproducibleOutsideTheJvm": true,
-            "claim": "| external | 14% ±1 (647/4464) | 79% ±1 (2807/3536) |",
-            "documents": [
-                "README.md",
-                "docs/MEASUREMENTS.md"
-            ],
-            "note": null
-        },
-        {
-            "id": "preset.shortQuestions.qqp",
-            "command": "./gradlew :kmemo-core:jvmTest --tests '*SubstitutionFloorTest*'",
-            "reproducibleOutsideTheJvm": true,
-            "claim": "| qqp | 1634 → 1699 | 2205 → 2169 |",
-            "documents": [
-                "docs/MEASUREMENTS.md"
-            ],
-            "note": null
-        },
-        {
-            "id": "verifier.catchRate",
-            "command": "./gradlew :kmemo-core:jvmTest --tests '*VerifierCatchRateTest*'",
+            "id": "admission.workload",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*AdmissionWorkloadTest*'",
             "reproducibleOutsideTheJvm": false,
-            "claim": null,
-            "documents": [],
-            "note": "measured by its own test; not rendered as a claim, so drift in the prose around it is not caught here"
+            "claims": [
+                "| none (the default) | 85.2% | 2,965 | 0 |",
+                "| admit on the 2nd sighting | 76.1% | 1,907 | 2,883 |",
+                "| admit on the 3rd | 70.2% | 1,224 | 4,738 |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
         },
         {
-            "id": "verifier.cost",
-            "command": "./gradlew :kmemo-core:jvmTest --tests '*VerifierCostTest*'",
+            "id": "calibration.policy",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*PolicyMeasurementTest*'",
             "reproducibleOutsideTheJvm": false,
-            "claim": null,
-            "documents": [],
-            "note": "measured by its own test; not rendered as a claim, so drift in the prose around it is not caught here"
+            "claims": [
+                "| written | bge-small-en-v1.5 | 30% | none | 72% reused, 31% wrong | 76% reused, 33% wrong |",
+                "| written | all-MiniLM-L6-v2 | 30% | none | 70% reused, 29% wrong | 76% reused, 27% wrong |",
+                "| written | langcache-embed-v1 | 30% | none | 63% reused, 17% wrong | 63% reused, 17% wrong |",
+                "| qqp | bge-small-en-v1.5 | 10% | 59% reused, 10% wrong | 56% reused, 10% wrong | 62% reused, 10% wrong |",
+                "| qqp | all-MiniLM-L6-v2 | 10% | 40% reused, 10% wrong | 49% reused, 9% wrong | 51% reused, 9% wrong |",
+                "| qqp | langcache-embed-v1 | 10% | 92% reused, 9% wrong | 74% reused, 9% wrong | 92% reused, 10% wrong |",
+                "| qqp | bge-small-en-v1.5 | 20% | 82% reused, 20% wrong | 74% reused, 19% wrong | 81% reused, 20% wrong |",
+                "| qqp | all-MiniLM-L6-v2 | 20% | 73% reused, 21% wrong | 74% reused, 19% wrong | 80% reused, 20% wrong |",
+                "| qqp | langcache-embed-v1 | 20% | 99% reused, 18% wrong | 78% reused, 19% wrong | 98% reused, 19% wrong |",
+                "| external | bge-small-en-v1.5 | 30% | 11% reused, 30% wrong | 9% reused, 29% wrong | 11% reused, 29% wrong |",
+                "| external | all-MiniLM-L6-v2 | 30% | 14% reused, 28% wrong | 13% reused, 29% wrong | 15% reused, 30% wrong |",
+                "| external | langcache-embed-v1 | 30% | 30% reused, 27% wrong | 19% reused, 26% wrong | 31% reused, 27% wrong |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
         },
         {
             "id": "comparison.gptcache",
             "command": "./gradlew :kmemo-core:jvmTest --tests '*ComparativeBenchmarkTest*'",
             "reproducibleOutsideTheJvm": false,
-            "claim": null,
-            "documents": [],
-            "note": "measured by its own test; not rendered as a claim, so drift in the prose around it is not caught here"
+            "claims": [
+                "| held-out | `standard()` | 0.597 | 0.881 | 0.712 | **0.291** |",
+                "| held-out | `strict()` | 0.589 | 0.786 | 0.673 | **0.267** |",
+                "| held-out | GPTCache `OnnxModelEvaluation` | 0.513 | 0.476 | 0.494 | **0.221** |",
+                "| validation | `standard()` | 0.577 | 0.882 | 0.698 | **0.324** |",
+                "| validation | `strict()` | 0.544 | 0.725 | 0.622 | **0.304** |",
+                "| validation | GPTCache `OnnxModelEvaluation` | 0.676 | 0.451 | 0.541 | **0.108** |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
         },
         {
-            "id": "register.preset",
-            "command": "./gradlew :kmemo-core:jvmTest --tests '*GuardRegisterTest*' --tests '*RegisterPresetTest*'",
-            "reproducibleOutsideTheJvm": false,
-            "claim": null,
-            "documents": [],
-            "note": "measured by its own test; not rendered as a claim, so drift in the prose around it is not caught here"
+            "id": "corpus.external",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*CorpusTest*' --tests '*QqpCorpusTest*' --tests '*ExternalCorpusTest*'",
+            "reproducibleOutsideTheJvm": true,
+            "claims": [
+                "| external | 14% ±1 (647/4464) | 79% ±1 (2807/3536) |"
+            ],
+            "documents": [
+                "README.md",
+                "docs/MEASUREMENTS.md"
+            ]
         },
         {
-            "id": "length.buckets",
-            "command": "./gradlew :kmemo-core:jvmTest --tests '*GuardLengthTest*'",
-            "reproducibleOutsideTheJvm": false,
-            "claim": null,
-            "documents": [],
-            "note": "measured by its own test; not rendered as a claim, so drift in the prose around it is not caught here"
+            "id": "corpus.held-out",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*CorpusTest*' --tests '*QqpCorpusTest*' --tests '*ExternalCorpusTest*'",
+            "reproducibleOutsideTheJvm": true,
+            "claims": [
+                "| held-out | 71% ±9 (61/86) | 88% ±10 (37/42) |"
+            ],
+            "documents": [
+                "README.md",
+                "docs/MEASUREMENTS.md"
+            ]
         },
         {
-            "id": "paws.target",
-            "command": "./gradlew :kmemo-core:jvmTest --tests '*PawsTargetTest*'",
-            "reproducibleOutsideTheJvm": false,
-            "claim": null,
-            "documents": [],
-            "note": "measured by its own test; not rendered as a claim, so drift in the prose around it is not caught here"
+            "id": "corpus.qqp",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*CorpusTest*' --tests '*QqpCorpusTest*' --tests '*ExternalCorpusTest*'",
+            "reproducibleOutsideTheJvm": true,
+            "claims": [
+                "| qqp | 65% ±2 (1634/2500) | 79% ±1 (2219/2796) |"
+            ],
+            "documents": [
+                "README.md",
+                "docs/MEASUREMENTS.md"
+            ]
         },
         {
-            "id": "admission.workload",
-            "command": "./gradlew :kmemo-core:jvmTest --tests '*AdmissionWorkloadTest*'",
-            "reproducibleOutsideTheJvm": false,
-            "claim": null,
-            "documents": [],
-            "note": "measured by its own test; not rendered as a claim, so drift in the prose around it is not caught here"
+            "id": "corpus.tuned",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*CorpusTest*' --tests '*QqpCorpusTest*' --tests '*ExternalCorpusTest*'",
+            "reproducibleOutsideTheJvm": true,
+            "claims": [
+                "| tuned | in-sample, not evidence | in-sample, not evidence |"
+            ],
+            "documents": [
+                "README.md",
+                "docs/MEASUREMENTS.md"
+            ]
         },
         {
-            "id": "rag.pipeline",
-            "command": "./gradlew :examples:test --tests '*RagPipelineTest*'",
-            "reproducibleOutsideTheJvm": false,
-            "claim": null,
-            "documents": [],
-            "note": "measured by its own test; not rendered as a claim, so drift in the prose around it is not caught here"
-        },
-        {
-            "id": "ondevice.embedding",
-            "command": "./gradlew :kmemo-core:macosArm64Test",
-            "reproducibleOutsideTheJvm": false,
-            "claim": null,
-            "documents": [],
-            "note": "measured by its own test; not rendered as a claim, so drift in the prose around it is not caught here"
+            "id": "corpus.validation",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*CorpusTest*' --tests '*QqpCorpusTest*' --tests '*ExternalCorpusTest*'",
+            "reproducibleOutsideTheJvm": true,
+            "claims": [
+                "| validation | 68% ±9 (69/102) | 88% ±9 (45/51) |"
+            ],
+            "documents": [
+                "README.md",
+                "docs/MEASUREMENTS.md"
+            ]
         },
         {
             "id": "guards.chainCost",
             "command": "./gradlew :kmemo-core:jvmTest --tests '*GuardChainCostTest*'",
             "reproducibleOutsideTheJvm": false,
-            "claim": null,
-            "documents": [],
-            "note": "measured by its own test; not rendered as a claim, so drift in the prose around it is not caught here"
+            "claims": [
+                "| the whole chain | ~24 µs |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "guards.contribution",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*PublishedFiguresTest*'",
+            "reproducibleOutsideTheJvm": true,
+            "claims": [
+                "| numeric | 206 | 82 | 29 | 26 |",
+                "| unit | 1 | 0 | 0 | 0 |",
+                "| temporal | 2 | 1 | 0 | 0 |",
+                "| negation | 30 | 25 | 0 | 0 |",
+                "| antonym | 8 | 4 | 0 | 0 |",
+                "| entity | 1,003 | 214 | 524 | 511 |",
+                "| substitution | 1,193 | 339 | 42 | 38 |",
+                "| scope | 0 | 0 | 0 | 0 |",
+                "| direction | 2 | 2 | 26 | 26 |",
+                "| sub-span | 94 | 75 | 39 | 33 |",
+                "| lexical-divergence | 0 | 0 | 0 | 0 |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "guards.scoring",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*ScoringChainTest*'",
+            "reproducibleOutsideTheJvm": false,
+            "claims": [
+                "| held-out | 61, 37 | 19, 36 |",
+                "| validation | 69, 45 | 21, 51 |",
+                "| qqp | 1,634, 2,219 | 1,271, 2,480 |",
+                "| external | 647, 2,807 | 429, 3,258 |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "guards.substitutionFloor",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*SubstitutionFloorTest*'",
+            "reproducibleOutsideTheJvm": false,
+            "claims": [
+                "| tuned | 76, 46 | 76, 45 | 76, 46 |",
+                "| held-out | 61, 37 | 65, 37 | 64, 37 |",
+                "| validation | 69, 45 | 84, 44 | 81, 45 |",
+                "| qqp | 1,634, 2,219 | 1,711, 2,165 | 1,699, 2,187 |",
+                "| external | 647, 2,807 | 647, 2,807 | 647, 2,807 |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "guards.thresholdBaseline",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*ThresholdBaselineTest*'",
+            "reproducibleOutsideTheJvm": false,
+            "claims": [
+                "| held-out | 88% | 71% | 14% | 16% | 24% |",
+                "| validation | 88% | 68% | 41% | 31% | 64% |",
+                "| qqp | 79% | 65% | 81% | 74% | 95% |",
+                "| external | 79% | 14% | 30% | 34% | 48% |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "length.substitution",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*GuardLengthTest*'",
+            "reproducibleOutsideTheJvm": false,
+            "claims": [
+                "| under 48 | 0% (0 of 69) | 0% (0 of 27) |",
+                "| 48 to 95 | 4% (3 of 70) | 12% (128 of 1,071) |",
+                "| 96 and up | none | 15% (370 of 2,438) |",
+                "gives up 12 of 647 catches and keeps 125 more"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "ondevice.size",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*OnDeviceFigureTest*' :kmemo-core:macosArm64Test",
+            "reproducibleOutsideTheJvm": false,
+            "claims": [
+                "| Work per call | 679 MFLOP over a 32-token sequence |",
+                "| Encoder weights | 42 MB fp32, 10 MB int8 |",
+                "| Vocabulary table | 46 MB fp32 on top |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "paws.target",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*PawsTargetTest*'",
+            "reproducibleOutsideTheJvm": false,
+            "claims": [
+                "| tuned | 76 → 76 (91.6% → 91.6%) | 46 → 46 (100.0% → 100.0%) |",
+                "| held-out | 61 → 61 (70.9% → 70.9%) | 37 → 36 (88.1% → 85.7%) |",
+                "| validation | 69 → 70 (67.6% → 68.6%) | 45 → 45 (88.2% → 88.2%) |",
+                "| external | 647 → 1,772 (14.5% → 39.7%) | 2,807 → 2,417 (79.4% → 68.4%) |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "preset.prose",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*RegisterPresetTest*'",
+            "reproducibleOutsideTheJvm": false,
+            "claims": [
+                "| tuned (questions) | 76 → 75 | 46 → 46 |",
+                "| held-out (questions) | 61 → 22 | 37 → 38 |",
+                "| validation (questions) | 69 → 27 | 45 → 47 |",
+                "| external, declarative only | 645 → 607 | 2,787 → 3,254 |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "preset.publicQuestions.external",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*PublishedFiguresTest*'",
+            "reproducibleOutsideTheJvm": true,
+            "claims": [
+                "| external | 647 → 551 | 2807 → 2897 |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "preset.publicQuestions.qqp",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*PublishedFiguresTest*'",
+            "reproducibleOutsideTheJvm": true,
+            "claims": [
+                "| qqp | 1634 → 1614 | 2219 → 2243 |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "preset.shortQuestions.qqp",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*PublishedFiguresTest*'",
+            "reproducibleOutsideTheJvm": true,
+            "claims": [
+                "| qqp | 1634 → 1699 | 2219 → 2187 |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "rag.pipeline",
+            "command": "./gradlew :examples:test --tests '*RagPipelineTest*'",
+            "reproducibleOutsideTheJvm": false,
+            "claims": [
+                "| the question, no guards | 2,360 | 0 | 100% | 12 |",
+                "| the question, guarded | 2,374 | 0 | 100% | 6 |",
+                "| the question and the retrieved document | 2,380 | 0 | 100% | 2 |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "structure.reading",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*StructureReadingTest*'",
+            "reproducibleOutsideTheJvm": false,
+            "claims": [
+                "| the lexical chain | 1,634 of 2,500 | 2,219 of 2,796 (79%) |",
+                "| chain + `slot-order` | 1,634 of 2,500 | 2,219 of 2,796 (79%) |",
+                "| `learned` alone | 1,964 of 2,500 | 786 of 2,796 (28%) |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "traffic.streams",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*TrafficMeasurementTest*'",
+            "reproducibleOutsideTheJvm": false,
+            "claims": [
+                "| `search` | 0.90 alone | 43% | 47% | 127 |",
+                "| `search` | 0.90, every guard | 36% | 45% | 96 |",
+                "| `search` | 0.95 alone | 23% | 28% | 29 |",
+                "| `search` | 0.95, every guard | 19% | 27% | 23 |",
+                "| `search` | calibrated, at most 30% wrong | 20% | 27% | 24 |",
+                "20 of the 20 on `search`",
+                "0 of 2",
+                "| `arena` | 0.90 alone | 81% | 9% | 65 |",
+                "| `arena` | 0.90, every guard | 67% | 8% | 51 |",
+                "| `arena` | 0.95 alone | 59% | 8% | 40 |",
+                "| `arena` | 0.95, every guard | 49% | 8% | 35 |",
+                "| `arena` | calibrated, at most 15% wrong | 80% | 9% | 65 |",
+                "20 of the 20 on `arena`",
+                "46 of 490"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "verifier.catchRate",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*VerifierCatchRateTest*'",
+            "reproducibleOutsideTheJvm": false,
+            "claims": [
+                "| held-out | 50 lookups | 40 (80%) | 0.291 → **0.058** | 0.881 → **0.452** |",
+                "| validation | 66 lookups | 51 (77%) | 0.324 → **0.074** | 0.882 → **0.686** |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "verifier.confidence",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*VerifierGateTest*'",
+            "reproducibleOutsideTheJvm": false,
+            "claims": [
+                "| 0.05 | 69 of 116 | 76% |",
+                "| 0.10 | 80 of 116 | 73% |",
+                "| 0.30 | 87 of 116 | 66% |",
+                "| 0.50, the usual default | 91 of 116 | 66% |",
+                "| 0.90 | 95 of 116 | 57% |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "verifier.cost",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*VerifierCostTest*'",
+            "reproducibleOutsideTheJvm": false,
+            "claims": [
+                "| tuned | 129 | 53 | 0.41 | 17.7 | 938 |",
+                "| held-out | 128 | 62 | 0.48 | 20.8 | 1,292 |",
+                "| validation | 153 | 78 | 0.51 | 16.6 | 1,296 |",
+                "| external | 8,000 | 6,624 | 0.83 | 37.3 | 247,059 |",
+                "**91 false hits avoided**, 1,996 tokens"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "verifier.costPerCatch",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*VerifierCostTest*'",
+            "reproducibleOutsideTheJvm": false,
+            "claims": [
+                "22 tokens per avoided false hit"
+            ],
+            "documents": [
+                "README.md",
+                "docs/MEASUREMENTS.md"
+            ]
         }
     ]
 }

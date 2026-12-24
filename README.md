@@ -281,7 +281,7 @@ from five thousand are not the same kind of number.
 | tuned | in-sample, not evidence | in-sample, not evidence |
 | held-out | 71% ±9 (61/86) | 88% ±10 (37/42) |
 | validation | 68% ±9 (69/102) | 88% ±9 (45/51) |
-| qqp | 65% ±2 (1634/2500) | 79% ±2 (2205/2796) |
+| qqp | 65% ±2 (1634/2500) | 79% ±1 (2219/2796) |
 | external | 14% ±1 (647/4464) | 79% ±1 (2807/3536) |
 
 **Only the last two rows are evidence, and neither was written here.** `qqp` is Quora Question Pairs;

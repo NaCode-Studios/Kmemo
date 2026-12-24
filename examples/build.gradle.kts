@@ -13,6 +13,11 @@ kotlin {
     }
 }
 
+// The tests here publish figures too, and hand them over the same way the ones in kmemo-core do.
+kotlin.sourceSets.test {
+    kotlin.srcDir(rootProject.file("kmemo-core/src/jvmTest/kotlin/dev/kmemo/figures"))
+}
+
 // A runnable demo, not a published library.
 dependencies {
     implementation(project(":kmemo-core"))
@@ -51,6 +56,17 @@ tasks.test {
         "kmemo.ragCorpus.required",
         providers.gradleProperty("ragCorpusRequired").getOrElse("false"),
     )
+    systemProperty("kmemo.updateGuardSpec", providers.gradleProperty("updateGuardSpec").getOrElse("false"))
+    // Read by path, which Gradle cannot see: without these a corpus fetched again, or a document edited,
+    // would leave the previous result standing in the build cache.
+    inputs.files(rootProject.layout.buildDirectory.file("rag-corpus/squad-dev.json"))
+        .withPropertyName("retrievalCorpus")
+        .withPathSensitivity(PathSensitivity.NONE)
+        .optional()
+    inputs.files(rootProject.files("README.md", "docs/MEASUREMENTS.md", "docs/figures.json"))
+        .withPropertyName("publishedDocuments")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(layout.buildDirectory.dir("figures")).withPropertyName("measuredFigures").optional()
     testLogging {
         events("passed", "skipped", "failed")
         exceptionFormat = TestExceptionFormat.FULL

@@ -1,5 +1,6 @@
 package dev.kmemo.guard
 
+import dev.kmemo.figures.PublishedFigures
 import dev.kmemo.fixtures.Corpus
 import dev.kmemo.fixtures.GptCacheComparison
 import dev.kmemo.fixtures.HELD_OUT_CORPUS
@@ -38,6 +39,32 @@ import kotlin.test.assertTrue
  * appearing to compare caches.
  */
 class ComparativeBenchmarkTest {
+
+    /** The table `docs/MEASUREMENTS.md` carries, one row per configuration and split. */
+    @Test
+    fun `publish the comparison`() {
+        PublishedFigures.check(
+            id = "comparison.gptcache",
+            command = "./gradlew :kmemo-core:jvmTest --tests '*ComparativeBenchmarkTest*'",
+            claims = listOf(HELD_OUT_CORPUS, VALIDATION_CORPUS).flatMap { corpus ->
+                val rows = listOf(
+                    "`standard()`" to MatchGuards.standard(),
+                    "`strict()`" to MatchGuards.strict(),
+                ).map { (label, guards) ->
+                    val s = score(corpus, guards)
+                    listOf(label, s.precision, s.recall, s.f1, s.falseHitRate)
+                }
+                val g = GptCacheComparison.forCorpus(corpus.name)
+                (rows + listOf(listOf("GPTCache `OnnxModelEvaluation`", g.precision, g.recall, g.f1, g.falseHitRate)))
+                    .map { (label, precision, recall, f1, rate) ->
+                        String.format(
+                            Locale.ROOT, "| %s | %s | %.3f | %.3f | %.3f | **%.3f** |",
+                            corpus.name, label, precision, recall, f1, rate,
+                        )
+                    }
+            },
+        )
+    }
 
     private val configurations = listOf(
         "threshold-only" to MatchGuards.none(),

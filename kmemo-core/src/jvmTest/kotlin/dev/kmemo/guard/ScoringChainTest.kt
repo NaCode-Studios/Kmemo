@@ -1,5 +1,6 @@
 package dev.kmemo.guard
 
+import dev.kmemo.figures.PublishedFigures
 import dev.kmemo.fixtures.Corpus
 import dev.kmemo.fixtures.CorpusPair
 import dev.kmemo.fixtures.ExternalCorpus
@@ -45,6 +46,26 @@ import kotlin.test.assertTrue
  * suite and a third-party contract behind it, and nothing here justifies changing it.
  */
 class ScoringChainTest {
+
+    /** The veto chain and the sum, split by split. */
+    @Test
+    fun `publish the comparison`() {
+        val fetched = listOfNotNull(QqpCorpus.corpus(), ExternalCorpus.corpus())
+        if (fetched.size < 2) return PublishedFigures.skipped("guards.scoring", "the external splits are not fetched")
+        val threshold = calibrate()
+        PublishedFigures.check(
+            id = "guards.scoring",
+            command = "./gradlew :kmemo-core:jvmTest --tests '*ScoringChainTest*'",
+            claims = (listOf(HELD_OUT_CORPUS, VALIDATION_CORPUS) + fetched).map { corpus ->
+                val veto = score(corpus) { rejects(MatchGuards.standard(), it) }
+                val sum = score(corpus) { Suspicion.scoreOf(it.a, it.b) >= threshold }
+                String.format(
+                    Locale.ROOT, "| %s | %,d, %,d | %,d, %,d |",
+                    corpus.name, veto.caught, veto.kept, sum.caught, sum.kept,
+                )
+            },
+        )
+    }
 
     /**
      * The threshold, calibrated on the split that exists to be fitted and on nothing else.

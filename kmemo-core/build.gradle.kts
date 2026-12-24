@@ -46,12 +46,46 @@ kotlin {
                     "kmemo.qqpCorpus.required",
                     providers.gradleProperty("qqpCorpusRequired").getOrElse("false"),
                 )
+                // The two public prompt streams, fetched like the splits above.
+                systemProperty(
+                    "kmemo.streamCorpus",
+                    rootProject.layout.buildDirectory.dir("stream-corpus").get().asFile.path,
+                )
+                systemProperty(
+                    "kmemo.streamCorpus.required",
+                    providers.gradleProperty("streamCorpusRequired").getOrElse("false"),
+                )
                 // The published specification is generated from these guards and committed, the way
                 // the API dumps are. -PupdateGuardSpec=true rewrites it; without it a drift fails.
                 systemProperty(
                     "kmemo.updateGuardSpec",
                     providers.gradleProperty("updateGuardSpec").getOrElse("false"),
                 )
+                // The paths above are strings, so Gradle would not notice the files behind them moving:
+                // a corpus fetched again would leave the previous verdict standing in the build cache.
+                // Declared as inputs, a changed corpus is a changed task.
+                inputs.files(
+                    rootProject.layout.buildDirectory.file("external-corpus/paws-wiki-test.json"),
+                    rootProject.layout.buildDirectory.file("qqp-corpus/qqp-questions.json"),
+                    rootProject.layout.buildDirectory.file("stream-corpus/search.json"),
+                    rootProject.layout.buildDirectory.file("stream-corpus/arena.json"),
+                )
+                    .withPropertyName("fetchedCorpora")
+                    .withPathSensitivity(PathSensitivity.NONE)
+                    .optional()
+                // Published prose and specifications the tests compare against. Read by relative path,
+                // which Gradle cannot see either.
+                inputs.files(
+                    rootProject.fileTree("spec"),
+                    rootProject.files("README.md", "docs/MEASUREMENTS.md", "docs/figures.json"),
+                )
+                    .withPropertyName("publishedDocuments")
+                    .withPathSensitivity(PathSensitivity.RELATIVE)
+                // Which figures this run measured and which it had to skip, for tools/figures/check.py.
+                outputs.dir(layout.buildDirectory.dir("figures")).withPropertyName("measuredFigures").optional()
+                // The corpus measurements are independent and dominate the suite, so classes run side
+                // by side. Half the cores, at most four: each fork is a JVM of its own.
+                maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)
                 testLogging {
                     events("passed", "skipped", "failed")
                     exceptionFormat = TestExceptionFormat.FULL
