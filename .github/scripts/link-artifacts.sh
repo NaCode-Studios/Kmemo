@@ -25,7 +25,13 @@ recorded=0 present=0 failed=0
 for version in "$@"; do
   for module in $("$(dirname "$0")/published-modules.sh"); do
     url="$REGISTRY${GROUP//.//}/$module/$version/$module-$version.jar"
-    status="$(curl -s --retry 3 -o "$work/jar" -w '%{http_code}' "$url" || true)"
+    # A download cut short still reports the 200 it began with, and its digest would be of half a file.
+    # `--retry-all-errors` is what keeps the exit code: with `--retry` alone curl 8.14.1 exits 0 there.
+    if ! status="$(curl -s --retry 3 --retry-all-errors -o "$work/jar" -w '%{http_code}' "$url")"; then
+      echo "::error::$url could not be downloaded"
+      failed=$((failed + 1))
+      continue
+    fi
     case "$status" in
       200) ;;
       # The BOM has no jar, and a module that did not exist yet has nothing at that version.
