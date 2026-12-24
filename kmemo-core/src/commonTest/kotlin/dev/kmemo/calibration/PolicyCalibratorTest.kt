@@ -1,6 +1,8 @@
 package dev.kmemo.calibration
 
 import dev.kmemo.CacheLookup
+import dev.kmemo.Embedder
+import dev.kmemo.Vectors
 import dev.kmemo.fixtures.ConceptEmbedder
 import dev.kmemo.guard.GuardVerdict
 import dev.kmemo.guard.MatchGuard
@@ -33,6 +35,25 @@ class PolicyCalibratorTest {
         PromptPair("cached $id", "query $id " + tags.joinToString(" ") { "#$it" }, matches),
         similarity,
     )
+
+    /** Two equal vectors can have a dot product a hair above one, and a cache refuses such a threshold. */
+    @Test
+    fun aCalibratedThresholdIsAlwaysOneTheCacheAccepts() = runTest {
+        val random = Random(1)
+        val same = generateSequence { FloatArray(16) { random.nextFloat() + 0.1f } }
+            .first { vector -> Vectors.normalize(vector).let { Vectors.dot(it, it) } > 1.0 }
+        val other = FloatArray(16) { if (it % 2 == 0) 1f else -1f }
+        val embedder = Embedder { text -> if (text.startsWith("other")) other else same }
+        val pairs = (0 until 20).flatMap {
+            listOf(PromptPair("cached $it", "query $it", true), PromptPair("other $it", "another query $it", false))
+        }
+
+        val report = PolicyCalibrator(embedder, emptyList()).calibrate(pairs, maxWrongShare = 0.5)
+
+        val policy = assertNotNull(report.policy)
+        assertEquals(1.0, policy.threshold)
+        semanticCache(embedder) { use(policy) }
+    }
 
     @Test
     fun keepsTheGuardThatHelpsAndDropsTheOneThatOnlyCosts() {

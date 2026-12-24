@@ -83,7 +83,11 @@ public class PolicyCalibrator(
         val vectors = embedder.embedAll(texts)
         check(vectors.size == texts.size) { "embedder returned ${vectors.size} vectors for ${texts.size} texts" }
         val byText = texts.zip(vectors.map { Vectors.normalize(it) }).toMap()
-        val scored = pairs.map { ScoredPromptPair(it, Vectors.dot(byText.getValue(it.a), byText.getValue(it.b))) }
+        val scored = pairs.map {
+            // Rounding can put two equal vectors a hair above one, which is no threshold a cache accepts.
+            val similarity = Vectors.dot(byText.getValue(it.a), byText.getValue(it.b)).coerceIn(-1.0, 1.0)
+            ScoredPromptPair(it, similarity)
+        }
         return choose(scored, guards, maxWrongShare, heldOut, seed)
     }
 
