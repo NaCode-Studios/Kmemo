@@ -13,8 +13,10 @@ import platform.posix.fseek
 import platform.posix.ftell
 import platform.posix.fwrite
 import platform.posix.remove
-import platform.posix.rename
 import platform.posix.rewind
+import platform.windows.GetLastError
+import platform.windows.MOVEFILE_REPLACE_EXISTING
+import platform.windows.MoveFileExA
 
 /** Windows, where `ftell` and `fwrite` are declared with narrower integers than they are on POSIX. */
 internal actual object RawFile {
@@ -46,7 +48,10 @@ internal actual object RawFile {
     }
 
     actual fun move(from: String, to: String) {
-        rename(from, to)
+        // The A variant, because `fopen` reads the path as narrow characters too and both have to mean
+        // the same file.
+        val moved = MoveFileExA(from, to, MOVEFILE_REPLACE_EXISTING.toUInt())
+        check(moved != 0) { "cannot move $from to $to (Windows error ${GetLastError()})" }
     }
 
     actual fun delete(path: String) {

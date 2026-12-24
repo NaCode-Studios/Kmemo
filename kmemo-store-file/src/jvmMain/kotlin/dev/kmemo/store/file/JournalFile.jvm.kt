@@ -19,8 +19,8 @@ internal actual class JournalFile actual constructor(path: String) {
         file.parentFile?.mkdirs()
         val temporary = File(file.path + ".compacting")
         temporary.writeText(text)
-        // ATOMIC_MOVE where the filesystem supports it: a process that dies during a compaction then
-        // opens onto the journal it had before rather than onto half of a rewritten one.
+        // Written beside the journal and moved onto it, so a process that dies during a compaction opens
+        // onto the journal it had before rather than onto half of a rewritten one.
         Files.move(temporary.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
     }
 

@@ -81,6 +81,9 @@ internal object Journal {
         }
     }
 
+    /** What a journal held. [torn] is true when its tail did not parse and was left out. */
+    class Replay(val records: List<Record>, val torn: Boolean)
+
     /**
      * Every record the text holds, stopping at the first one that does not parse.
      *
@@ -88,15 +91,17 @@ internal object Journal {
      * mid-append is the ordinary case rather than a corruption: the records before the tear are intact
      * and describe a cache that was real. Refusing to open the store would turn one lost write into a
      * lost cache.
+     *
+     * The caller has to rewrite a torn journal before it appends to it. The torn record claims more
+     * characters than it has, so anything written behind it would be read as the rest of it.
      */
-    fun decode(text: String): List<Record> {
+    fun decode(text: String): Replay {
         val records = ArrayList<Record>()
         val reader = Reader(text)
         while (reader.hasMore()) {
-            val record = runCatching { reader.record() }.getOrNull() ?: break
-            records += record
+            records += runCatching { reader.record() }.getOrNull() ?: return Replay(records, torn = true)
         }
-        return records
+        return Replay(records, torn = false)
     }
 
     private fun StringBuilder.field(value: String) {

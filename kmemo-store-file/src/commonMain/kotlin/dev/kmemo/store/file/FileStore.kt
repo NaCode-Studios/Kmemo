@@ -63,7 +63,8 @@ import kotlin.time.Duration
  * On the first operation the journal is read and replayed into the index, in order, which reproduces
  * evictions and expiry as they happened. A tail truncated by a process that died mid-append is dropped
  * rather than refused: the records before the tear are intact and describe a cache that was real, and
- * turning one lost write into a lost cache would be the wrong direction for a cache to fail in.
+ * turning one lost write into a lost cache would be the wrong direction for a cache to fail in. The
+ * journal is then rewritten without the torn record, so what is written next is readable.
  *
  * The log is compacted when it grows past [compactAfter] records, by rewriting it as one `put` per live
  * entry. The rewrite goes to a temporary file and is moved into place, so a process that dies during a
@@ -187,13 +188,14 @@ public class FileStore(
             if (loaded) return
             val text = file.readTextOrNull()
             if (text != null) {
-                val replayed = Journal.decode(text)
-                for (record in replayed) apply(record)
-                records = replayed.size
+                val replay = Journal.decode(text)
+                for (record in replay.records) apply(record)
+                records = replay.records.size
                 // A journal that was already past the threshold when it was opened is compacted now
                 // rather than on the next write, so a process that reads and never writes does not
-                // carry a log that grows every time it starts.
-                if (records > compactAfter) compact()
+                // carry a log that grows every time it starts. A torn one is rewritten whatever its
+                // size, because the next append would land behind the torn record and be lost with it.
+                if (replay.torn || records > compactAfter) compact()
             }
             loaded = true
         }

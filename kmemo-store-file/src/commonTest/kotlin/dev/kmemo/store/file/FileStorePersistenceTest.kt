@@ -161,6 +161,27 @@ class FileStorePersistenceTest {
         assertEquals("a", reopened.search("default", floatArrayOf(1f, 0f, 0f), 5).single().entry.id)
     }
 
+    /**
+     * What is written after a tear has to survive the next restart as well. Appended behind the torn
+     * record it would be read as the rest of it, and every write since the crash would be gone.
+     */
+    @Test
+    fun `an entry written after a torn journal was opened survives the next restart`() = runTest {
+        FileStore(path).run {
+            put(entry("a"))
+            put(entry("b", prompt = "a second question", vector = floatArrayOf(0f, 1f, 0f)))
+        }
+        val file = JournalFile(path)
+        val whole = assertNotNull(file.readTextOrNull())
+        file.replace(whole.substring(0, whole.length - 12))
+
+        FileStore(path).put(entry("c", prompt = "a third question", vector = floatArrayOf(0f, 0f, 1f)))
+
+        val reopened = FileStore(path)
+        assertEquals(2, reopened.size())
+        assertEquals("c", reopened.search("default", floatArrayOf(0f, 0f, 1f), 5).first().entry.id)
+    }
+
     @Test
     fun `compaction rewrites the journal without changing what it holds`() = runTest {
         // A threshold of two forces a compaction after the third write rather than after a hundred
@@ -168,14 +189,12 @@ class FileStorePersistenceTest {
         val store = FileStore(path, compactAfter = 2)
         repeat(5) { store.put(entry("id$it", prompt = "question $it", vector = floatArrayOf(it + 1f, 0f, 0f))) }
 
-        val text = assertNotNull(JournalFile(path).readTextOrNull())
-        val reopened = FileStore(path)
+        store.remove("id0")
+        store.remove("id1")
 
-        assertEquals(5, reopened.size())
-        assertTrue(
-            text.length < 5 * text.length / 4,
-            "a compacted journal holds one record per live entry rather than one per write",
-        )
+        val journal = Journal.decode(assertNotNull(JournalFile(path).readTextOrNull()))
+        assertEquals(3, journal.records.size, "a compacted journal holds one record per live entry")
+        assertEquals(3, FileStore(path).size())
     }
 
     @Test
