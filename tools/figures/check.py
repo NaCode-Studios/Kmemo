@@ -9,8 +9,8 @@ It also reports what the last build measured. A figure that needs a fetched data
 cannot be measured everywhere, and it is listed as skipped with the reason: a report that drops the rows
 it could not compute reads as full coverage. `--require-measured` turns any of them into a failure.
 
-The expensive half lives in `tools/corpus-runner`, which recomputes the corpus figures from the published
-specification, with no part of this repository's source involved.
+The expensive half lives in `python`, whose tests recompute the corpus figures from the published
+specification and compare every verdict with the Kotlin one.
 """
 
 from __future__ import annotations

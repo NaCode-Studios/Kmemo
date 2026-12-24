@@ -1,67 +1,53 @@
 # The near-miss specification
 
-Every published figure about false cache hits in this ecosystem is a figure a project produced about
-itself, and the alternative most projects report is a hit rate, which is the number that looks best
-exactly when a cache is at its most dangerous. This directory is the attempt to make the other
-measurement reproducible by somebody who owes this project nothing.
-
-Four documents, two of them machine-readable, and a runner outside the JVM that proves they are
-enough.
+A cache that serves the wrong answer looks, in its own metrics, exactly like a cache that is working. This
+directory holds what is needed to measure the difference on any cache, in any language, without taking this
+project's word for anything.
 
 | | |
 | --- | --- |
 | [`corpus/SCHEMA.json`](corpus/SCHEMA.json) | What a labelled corpus of prompt pairs looks like. JSON Schema 2020-12. |
 | [`corpus/METRIC.md`](corpus/METRIC.md) | The false-hit rate, the both-directions rule, the confidence interval, and the discipline that has to travel with the data. |
 | [`guards/SPEC.md`](guards/SPEC.md) | Eleven rules about text, stated so they can be implemented without reading this repository's Kotlin. |
-| [`guards/vectors.json`](guards/vectors.json) | A decided verdict per rule per pair. A disagreement fails a build instead of surfacing as a wrong answer later. |
-| [`vocabulary/en.json`](vocabulary/en.json) | The English markers the rules read. Data, not rules: an implementation supplying its own is still conformant. |
+| [`guards/vectors.json`](guards/vectors.json) | A decided verdict per rule per pair, against the English pack. |
+| [`vocabulary/`](vocabulary) | The word lists the rules read, one file per language: English, Italian, Spanish, German and French. |
 
-## Why this is separate from the library
+## Two implementations
 
-A library is judged on what it does. A standard is judged on what other people can do with it, and
-the thing worth standardising here is the metric and the data rather than the Kotlin. Until `2.3.0`
-the corpora lived in a test resource directory in a shape this project invented, read by a class that
-exists nowhere else, and a Python cache or a competitor who wanted to be measured on the same axis
-would have had to reimplement the loader, the pair semantics and the both-directions rule from
-reading the tests.
+The Kotlin library is one. The [Python package](../python) is the other. It reads the same vocabulary files
+and shares no code with the first. The build writes down every verdict of the Kotlin guards on every pair of
+every corpus and fails when Python disagrees about one of them. Agreement on the published rates would not
+be enough, because two mistakes can cancel in a rate.
 
-## The proof that it is enough
+## Scoring your own cache
 
-[`../tools/corpus-runner`](../tools/corpus-runner) implements the eleven rules in Python, from
-`guards/SPEC.md`, reading the markers from `vocabulary/en.json`. It reproduces every conformance
-vector and every corpus figure this project publishes, to the pair, with no JVM involved:
+Write a function that takes the prompt and the cached prompt and returns whether you would serve, and
+[`kmemo score`](../python/README.md#score-your-own-cache) runs it on any file in the shape of
+`corpus/SCHEMA.json`.
 
-```bash
-cd tools/corpus-runner
-python3 score.py --vectors \
-  --corpus ../../kmemo-core/src/jvmTest/resources/validation-corpus.json
-```
-
-A specification nobody has implemented is a specification whose gaps nobody has found. Writing that
-runner is what surfaced the three lists under
-[Implementation-defined data](guards/SPEC.md#implementation-defined-data), which the rules read and
-the vocabulary pack does not carry.
+If a figure this project publishes about somebody else's software is wrong, open an issue with the
+configuration that shows it. The harness, the versions and the score of every pair are committed under
+[`tools/gptcache-comparison`](../tools/gptcache-comparison), so a correction is a change to a file and a
+second run.
 
 ## Versioning
 
-The whole directory ships as one archive, `kmemo-corpus-<version>.zip`, built by
-`./gradlew corpusBundle` and attached to each GitHub Release. It carries a manifest with a SHA-256 per
-file, so a figure quoted against a version names bytes rather than a directory.
+The directory ships as one archive, `kmemo-corpus-<version>.zip`, built by `./gradlew corpusBundle` and
+attached to each GitHub Release with the corpora and the Python package. Its manifest carries a SHA-256 per
+file, so a figure quoted against a version names bytes.
 
-The two fetched splits are not in the archive and cannot be: they are somebody else's data under
-somebody else's licence. The scripts that reproduce them are, under `fetch/`, each pinned to a
-dataset revision whose bytes they verify.
+The fetched corpora are not in it, because they are other people's data under their own licences. The
+scripts that download them are, under `fetch/`, each pinned to a dataset revision whose bytes it verifies.
 
 ## Conformance
 
-An implementation is conformant for a rule when it reproduces that rule's verdicts on every vector
-naming it. Reason strings, tokenizers and internal structure are outside conformance; the markers are
-per-language data. `guards/SPEC.md` states all of that precisely, along with the rules whose
-description could not avoid naming a tokenization.
+An implementation is conformant for a rule when it reproduces that rule's verdict on every vector naming it.
+Reason strings, tokenizers and internal structure are outside conformance, and the word lists are data: an
+implementation that supplies its own is still conformant. `guards/SPEC.md` says so precisely, and names the
+rules whose description could not avoid a particular tokenization.
 
 ## The rule that travels with the data
 
-`corpus/METRIC.md` is not optional reading. A corpus published without its discipline is a corpus
-somebody will fit against and then quote, and a split whose failures have been read is spent whether
-or not anybody says so. The `standing` field in the schema exists to make that fact part of the
-number rather than part of the folklore.
+Read `corpus/METRIC.md` before quoting a score. A corpus published without its discipline will be fitted
+against and then quoted, and a split whose failures somebody has read is spent whether or not they say so.
+The `standing` field in the schema makes that part of the number.

@@ -155,6 +155,18 @@ weaker than PAWS and stronger than anything written here, and it is stated rathe
 the disagreement near a twentieth of the pairs. That caps any score taken here in both directions, which
 is a reason to read a change in the number rather than the number itself.
 
+## The three translated splits
+
+`paws-x-de`, `paws-x-es` and `paws-x-fr` are the test split of PAWS-X, about two thousand PAWS pairs per
+language translated by people and published by Google Research in 2019. They are `blind`, they are fetched by
+[`tools/language-corpus`](../tools/language-corpus), and they grade the vocabulary packs. They carry the
+limits of `external`: encyclopaedia sentences built by moving words around. They have no floor, because no
+pack has been tuned enough to defend.
+
+The German rule for capitalized nouns was chosen by comparing two versions of it on the counts from
+`paws-x-de`. No pair was read, and the split is still out of sample for the words in the pack. For the rule
+itself, take the figure as the better of two tries.
+
 ## The two streams, and why pairs were not enough
 
 A split says how a guard judges a pair. It cannot say how often a caller gets a wrong answer, which depends
@@ -206,6 +218,8 @@ named for what passing it costs rather than for what it shows.
 - `GuardSpecTest` holds the published specification to the shipped guards: a rule that changes without
   `spec/guards/vectors.json` being regenerated fails the build, and regenerating it is a diff somebody
   approves rather than a number that moved.
+- `VerdictExportTest` writes every verdict on every split and `python/tests/test_against_kotlin.py` compares
+  them with the Python package's, one by one.
 - Every test that measures a published number hands the exact lines to `PublishedFigures`, which fails
   when `README.md` or `docs/MEASUREMENTS.md` says something else. `tools/figures/check.py` repeats that
   comparison with no Gradle involved, and lists the figures the last build could not measure.

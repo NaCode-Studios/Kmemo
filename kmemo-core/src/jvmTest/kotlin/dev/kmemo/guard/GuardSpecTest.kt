@@ -41,10 +41,13 @@ class GuardSpecTest {
     }
 
     @Test
-    fun `the committed vocabulary still describes the shipped pack`() {
-        val generated = vocabularyJson(GuardVocabulary.ENGLISH)
-        val committed = File(SPEC_DIR, "vocabulary/en.json")
-        assertMatches(committed, generated)
+    fun `the committed vocabularies still describe the shipped packs`() {
+        for ((language, name) in LANGUAGES) {
+            val generated = vocabularyJson(language, name, Vocabularies.forLanguage(language))
+            assertMatches(File(SPEC_DIR, "vocabulary/$language.json"), generated)
+            // A wheel can only carry what is inside its own folder.
+            assertMatches(File("../python/src/kmemo/vocabulary/$language.json"), generated)
+        }
     }
 
     /**
@@ -163,10 +166,11 @@ class GuardSpecTest {
         return PRETTY.encodeToString(JsonObject.serializer(), document) + "\n"
     }
 
-    private fun vocabularyJson(vocabulary: GuardVocabulary): String {
+    private fun vocabularyJson(language: String, name: String, vocabulary: GuardVocabulary): String {
         val document = buildJsonObject {
-            put("about", ABOUT_VOCABULARY)
-            put("language", "en")
+            put("about", "The $name $ABOUT_VOCABULARY")
+            put("language", language)
+            put("capitalizesNouns", vocabulary.capitalizesNouns)
             putJsonArray("stopwords") { vocabulary.stopwords.sorted().forEach { add(it) } }
             putJsonArray("sentenceOpeners") { vocabulary.sentenceOpeners.sorted().forEach { add(it) } }
             putJsonArray("nonEntityCapitals") { vocabulary.nonEntityCapitals.sorted().forEach { add(it) } }
@@ -217,10 +221,14 @@ class GuardSpecTest {
                 "miss and is never compared. Every pair appears in both directions, because either " +
                 "prompt could be the one already cached when the other arrives."
 
+        private val LANGUAGES = mapOf(
+            "en" to "English", "it" to "Italian", "es" to "Spanish", "de" to "German", "fr" to "French",
+        )
+
         private const val ABOUT_VOCABULARY =
-            "The English marker sets the guards in spec/guards/SPEC.md read from. They are data, not " +
-                "rules: an implementation that supplies its own markers for another language is " +
-                "still conformant, and the vectors are stated against this pack so that two " +
+            "marker sets the guards in spec/guards/SPEC.md read from. They are data, not " +
+                "rules: an implementation that supplies its own markers is " +
+                "still conformant, and the vectors are stated against the English pack so that two " +
                 "implementations reading the same data must reach the same verdicts."
 
         /**

@@ -303,41 +303,76 @@ guard.
 ./gradlew :kmemo-core:jvmTest --tests '*PublicQuestionsPresetTest*'
 ```
 
-## Against GPTCache
+## In front of two caches somebody else ships
 
-Both are handed the same candidate pair and asked only whether to serve it, which controls for the
-embedding model more tightly than matching embedders would.
+Both caches are handed the same pair, `a` arriving while `b` is cached, and asked only whether to serve it.
+Then the same thing with the guards asked first.
 
-| Corpus | Configuration | Precision | Recall | F1 | False-hit rate |
-| --- | --- | --- | --- | --- | --- |
-| held-out | `standard()` | 0.597 | 0.881 | 0.712 | **0.291** |
-| held-out | `strict()` | 0.589 | 0.786 | 0.673 | **0.267** |
-| held-out | GPTCache `OnnxModelEvaluation` | 0.513 | 0.476 | 0.494 | **0.221** |
-| validation | `standard()` | 0.577 | 0.882 | 0.698 | **0.324** |
-| validation | `strict()` | 0.544 | 0.725 | 0.622 | **0.304** |
-| validation | GPTCache `OnnxModelEvaluation` | 0.676 | 0.451 | 0.541 | **0.108** |
+| Corpus | Configuration | Wrong answers served | Right answers served | Precision |
+| --- | --- | --- | --- | --- |
+| held-out | GPTCache | 19 of 86 | 20 of 42 | 0.51 |
+| held-out | GPTCache, with the guards | 9 of 86 | 19 of 42 | 0.68 |
+| held-out | Spring AI | 23 of 86 | 21 of 42 | 0.48 |
+| held-out | Spring AI, with the guards | 6 of 86 | 19 of 42 | 0.76 |
+| validation | GPTCache | 11 of 102 | 23 of 51 | 0.68 |
+| validation | GPTCache, with the guards | 5 of 102 | 21 of 51 | 0.81 |
+| validation | Spring AI | 18 of 102 | 32 of 51 | 0.64 |
+| validation | Spring AI, with the guards | 6 of 102 | 30 of 51 | 0.83 |
 
-The false-hit rate is the share of near misses that were served.
+Precision is the share of the served answers that were right. The guards remove between half and three
+quarters of the wrong answers either cache serves and cost at most two right ones. Both splits are
+[retired](CORPUS.md#retirement-and-why-two-splits-are-in-it), so expect less on text the guards were not
+built around: [the two streams](#on-a-stream-of-prompts-per-lookup) show how much less.
 
-The result is a trade. GPTCache's ONNX cross-encoder serves fewer near misses than `standard()` on both
-splits, so it is the stricter filter. It buys that by refusing more than half the genuine paraphrases it
-is shown, where `standard()` keeps 88%, so the cache does roughly half the work. Which of those you want
-depends on what a wrong answer costs you.
+GPTCache is 0.1.44 with `OnnxModelEvaluation`, its cross-encoder, under its own model and its own threshold.
+What GPTCache uses when you configure nothing is `SearchDistanceEvaluation`, a similarity threshold, and
+[the section on thresholds](#against-a-tuned-threshold) measures those on three models.
 
-Two notes on that row. GPTCache's *default* evaluator is `SearchDistanceEvaluation`, which scores the
-vector distance retrieval already produced. That is a similarity threshold, and the section above measures
-it on three models. And cross-runtime latency is
-deliberately absent, because a JVM against Python wall-clock figure compares runtimes while appearing to
-compare caches.
+Spring AI is the `SemanticCacheAdvisor` of 2.1.1 as it is configured by default: the nearest entry above
+0.95 under `redis/langcache-embed-v1`. That number is not a cosine. The Redis store reports
+`(2 - distance) / 2`, and the distance is one minus the cosine, so the default serves anything above a
+cosine of 0.90. That model was trained on Quora's question pairs, which is why `qqp` is not in this table.
 
 ```bash
 ./gradlew :kmemo-core:jvmTest --tests '*ComparativeBenchmarkTest*'
 ```
 
-The GPTCache row is measured out of band, because GPTCache is a Python package that downloads a model on
-first use and CI is a JVM build. See [tools/gptcache-comparison](../tools/gptcache-comparison). The
-recorded numbers carry the SHA-256 of the corpus files they were taken against, and the build fails if a
-corpus changes without the harness being re-run.
+GPTCache is a Python package that downloads a model, so [a script](../tools/gptcache-comparison) runs it and
+its score for every pair is committed. The build fails when a corpus changes and the script has not been run
+again. Nothing here is timed, because a JVM figure beside a Python one compares runtimes.
+
+## German, Spanish and French
+
+The guards read word lists, and there is [a pack per language](../spec/vocabulary). This is what the packs
+are worth on PAWS-X, the PAWS sentences translated by people, which nobody here has read or written. Each
+cell goes from the English lists to the language's own.
+
+| Language | Near misses refused | Paraphrases kept |
+| --- | --- | --- |
+| German | 690 → 89 of 1073 | 339 → 756 of 895 |
+| Spanish | 261 → 269 of 1092 | 718 → 689 of 907 |
+| French | 242 → 247 of 1083 | 723 → 695 of 903 |
+
+German is the one that needs its pack. It capitalizes every noun, so guards that take a capital for a name
+refuse 556 of the 895 paraphrases, and most of what they refuse on the other side is refused for the same
+bad reason. The German pack says that nouns are capitalized, and there the entity guard refuses only when an
+acronym differs or when the nouns are the whole difference between the two prompts.
+
+For Spanish and French the packs do not pay on this corpus: a few more catches, and three paraphrases lost
+in a hundred. They exist for what it does not contain. It was built by moving words around, and in none of
+the three languages does the unit, the temporal or the negation guard fire on it once. What those guards do
+with translated questions is tested on
+[pairs written here](../kmemo-core/src/jvmTest/kotlin/dev/kmemo/guard/LocalizedGuardsTest.kt), which shows
+that they work and not how often.
+
+There is no figure for Italian, because no labelled Italian pairs were found. If your traffic is not in
+English, label some of it and let [the calibrator](#choosing-the-threshold-and-the-guards-together) choose
+which guards stay.
+
+```bash
+python3 tools/language-corpus/fetch.py     # needs pyarrow
+./gradlew :kmemo-core:jvmTest --tests '*LanguagePackTest*'
+```
 
 ## The PAWS target, registered before the attempt
 

@@ -31,7 +31,7 @@ object PublishedFigures {
      * Holds [documents] to [claims], the lines this measurement publishes, and to the registry.
      *
      * @param command what a reader runs to get the same figure.
-     * @param outsideTheJvm whether `tools/corpus-runner` recomputes it from the specification alone.
+     * @param outsideTheJvm whether the Python package recomputes it from the specification alone.
      */
     fun check(
         id: String,

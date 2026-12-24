@@ -237,6 +237,7 @@ public object Vocabularies {
             "ich", "mich", "mir", "mein", "meine", "meinen", "meinem", "meiner", "wir", "uns", "unser", "unsere",
             "oder", "entweder", "sonst", "irgendein", "irgendetwas",
         ),
+        capitalizesNouns = true,
     )
 
     /** French. */

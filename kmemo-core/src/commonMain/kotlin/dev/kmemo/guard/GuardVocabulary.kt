@@ -35,6 +35,9 @@ package dev.kmemo.guard
  * @param interchangeable groups of generic words people exchange without changing the question (the
  *   substitution guard). Empty by default, which treats every differing word as a swap. Only the
  *   English pack fills it, for the reason [qualifierOpeners] gives.
+ * @param capitalizesNouns whether the language writes every noun with a capital, as German does. There a
+ *   capital does not mean a name, so the entity guard refuses on tokens with two of them, such as `DSGVO`,
+ *   and on other nouns only where they are the whole difference between the prompts.
  */
 public data class GuardVocabulary(
     public val stopwords: Set<String>,
@@ -53,6 +56,7 @@ public data class GuardVocabulary(
     public val framingMarkers: Set<String> = Vocabulary.FRAMING_MARKERS,
     public val nameSuffixes: Set<String> = emptySet(),
     public val interchangeable: Set<Set<String>> = emptySet(),
+    public val capitalizesNouns: Boolean = false,
 ) {
     public companion object {
 

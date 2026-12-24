@@ -4,8 +4,8 @@ Run it from this directory once the environment in README.md exists:
 
     .venv/bin/python compare.py
 
-It writes ../../kmemo-core/src/test/resources/gptcache-comparison.json, which
-ComparativeBenchmarkTest reads to render the third row of the comparison table. The corpus digests
+It writes ../../kmemo-core/src/jvmTest/resources/gptcache-comparison.json, which
+ComparativeBenchmarkTest reads to render the GPTCache rows of the comparison table. The corpus digests
 in that file are checked by the test, so a corpus that changed without this being re-run fails the
 build rather than publishing a stale number.
 
@@ -36,6 +36,7 @@ from __future__ import annotations
 import hashlib
 import json
 import platform
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -141,8 +142,11 @@ def measure(evaluator: OnnxModelEvaluation, pairs: list[dict], threshold: float)
     """
     served_paraphrases = served_near_misses = 0
     paraphrases = near_misses = 0
+    scores = []
     for pair in pairs:
-        served = score_pair(evaluator, pair["a"], pair["b"]) >= threshold
+        score = score_pair(evaluator, pair["a"], pair["b"])
+        scores.append(round(score, 4))
+        served = score >= threshold
         if pair["shouldMatch"]:
             paraphrases += 1
             served_paraphrases += served
@@ -163,6 +167,8 @@ def measure(evaluator: OnnxModelEvaluation, pairs: list[dict], threshold: float)
         "nearMisses": near_misses,
         "paraphrasesServed": served_paraphrases,
         "paraphrases": paraphrases,
+        # In corpus order, so that anything put in front of the evaluator can be measured without it.
+        "scores": scores,
     }
 
 
@@ -210,7 +216,7 @@ def main() -> None:
         raw = (RESOURCES / filename).read_bytes()
         pairs = json.loads(raw)["pairs"]
         result = measure(evaluator, pairs, threshold)
-        print(f"{name}: {result}")
+        print(f"{name}: " + ", ".join(f"{k} {v}" for k, v in result.items() if k != "scores"))
         corpora.append({
             "corpus": name,
             "corpusSha256": pairs_digest(pairs),
@@ -236,7 +242,10 @@ def main() -> None:
         "corpora": corpora,
     }
     destination = RESOURCES / "gptcache-comparison.json"
-    destination.write_text(json.dumps(payload, indent=2) + "\n")
+    text = json.dumps(payload, indent=2)
+    # One line of scores per corpus: a file with a number per line is a diff nobody reads.
+    text = re.sub(r"\[\s+([-\d.,\s]+?)\s+\]", lambda m: "[" + re.sub(r"\s+", "", m.group(1)) + "]", text)
+    destination.write_text(text + "\n", encoding="utf-8")
     print(f"wrote {destination}")
 
 

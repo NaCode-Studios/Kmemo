@@ -69,6 +69,12 @@ jobs:
           python -m pip install -r tools/stream-corpus/requirements.txt
           python tools/stream-corpus/fetch.py
 
+      # PAWS-X in the languages that have a vocabulary pack.
+      - name: Fetch the language splits
+        run: |
+          python -m pip install -r tools/language-corpus/requirements.txt
+          python tools/language-corpus/fetch.py
+
       # The retrieval corpus is fetched for the same reason and enforced the same way: without the flag
       # a missing file skips the measurement, and a measurement nobody notices has stopped running reads
       # as a passing one.
@@ -82,7 +88,7 @@ jobs:
         run: >-
           ./gradlew build
           -PexternalCorpusRequired=true -PqqpCorpusRequired=true -PragCorpusRequired=true
-          -PstreamCorpusRequired=true
+          -PstreamCorpusRequired=true -PlanguageCorpusRequired=true
           --no-daemon --stacktrace
 
       # The published documents against the measurements, with no Gradle involved. The corpus floors
@@ -99,17 +105,19 @@ jobs:
           --tests '*CorpusTest*' --tests '*ExternalCorpusTest*' --tests '*QqpCorpusTest*'
           -PexternalCorpusRequired=true -PqqpCorpusRequired=true --rerun-tasks --no-daemon
 
-      # The specification, implemented from its own prose, reproducing every vector and every corpus
-      # figure. A specification nobody has implemented is one whose gaps nobody has found.
-      - name: Score the corpora outside the JVM
-        working-directory: tools/corpus-runner
-        run: >-
-          python score.py --vectors
-          --corpus ../../kmemo-core/src/jvmTest/resources/near-miss-corpus.json
-          --corpus ../../kmemo-core/src/jvmTest/resources/held-out-corpus.json
-          --corpus ../../kmemo-core/src/jvmTest/resources/validation-corpus.json
-          --corpus ../../build/external-corpus/paws-wiki-test.json
-          --corpus ../../build/qqp-corpus/qqp-questions.json
+      # The Python package: its own behaviour, the conformance vectors, and every verdict it reaches
+      # against the ones the build above wrote down, on every pair of every split. It is installed as a
+      # wheel, so a file missing from the package fails here rather than on somebody's machine.
+      - name: Test the Python package
+        env:
+          KMEMO_VERDICTS_REQUIRED: "1"
+        run: |
+          python -m pip wheel --no-deps --wheel-dir build/wheel ./python
+          python -m pip install build/wheel/kmemo-*.whl gptcache==0.1.44
+          python -m unittest discover -s python/tests
+          kmemo score --vectors spec/guards/vectors.json \
+            kmemo-core/src/jvmTest/resources/{near-miss,held-out,validation}-corpus.json \
+            build/external-corpus/paws-wiki-test.json build/qqp-corpus/qqp-questions.json
 
       # The archive a reader downloads instead of cloning this repository.
       - name: Build the corpus bundle

@@ -38,7 +38,7 @@ tasks.test {
     }
 }
 
-val replayJar by tasks.registering(Jar::class) {
+val replayJar = tasks.register<Jar>("replayJar") {
     group = "distribution"
     description = "Packages the replay command, its model included, as one runnable jar."
     archiveBaseName.set("kmemo-replay")

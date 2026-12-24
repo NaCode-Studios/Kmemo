@@ -1,5 +1,5 @@
 {
-    "about": "Every figure the published documents carry: the command that measures it and the exact lines the documents must contain. Each entry is written by the test that measures it. tools/figures/check.py repeats the comparison with no Gradle and no Kotlin; tools/corpus-runner recomputes the entries marked reproducibleOutsideTheJvm from the published specification.",
+    "about": "Every figure the published documents carry: the command that measures it and the exact lines the documents must contain. Each entry is written by the test that measures it. tools/figures/check.py repeats the comparison with no Gradle and no Kotlin; the package in python/ recomputes the entries marked reproducibleOutsideTheJvm from the published specification.",
     "figures": [
         {
             "id": "admission.workload",
@@ -37,16 +37,18 @@
             ]
         },
         {
-            "id": "comparison.gptcache",
+            "id": "comparison.caches",
             "command": "./gradlew :kmemo-core:jvmTest --tests '*ComparativeBenchmarkTest*'",
             "reproducibleOutsideTheJvm": false,
             "claims": [
-                "| held-out | `standard()` | 0.597 | 0.881 | 0.712 | **0.291** |",
-                "| held-out | `strict()` | 0.589 | 0.786 | 0.673 | **0.267** |",
-                "| held-out | GPTCache `OnnxModelEvaluation` | 0.513 | 0.476 | 0.494 | **0.221** |",
-                "| validation | `standard()` | 0.577 | 0.882 | 0.698 | **0.324** |",
-                "| validation | `strict()` | 0.544 | 0.725 | 0.622 | **0.304** |",
-                "| validation | GPTCache `OnnxModelEvaluation` | 0.676 | 0.451 | 0.541 | **0.108** |"
+                "| held-out | GPTCache | 19 of 86 | 20 of 42 | 0.51 |",
+                "| held-out | GPTCache, with the guards | 9 of 86 | 19 of 42 | 0.68 |",
+                "| held-out | Spring AI | 23 of 86 | 21 of 42 | 0.48 |",
+                "| held-out | Spring AI, with the guards | 6 of 86 | 19 of 42 | 0.76 |",
+                "| validation | GPTCache | 11 of 102 | 23 of 51 | 0.68 |",
+                "| validation | GPTCache, with the guards | 5 of 102 | 21 of 51 | 0.81 |",
+                "| validation | Spring AI | 18 of 102 | 32 of 51 | 0.64 |",
+                "| validation | Spring AI, with the guards | 6 of 102 | 30 of 51 | 0.83 |"
             ],
             "documents": [
                 "docs/MEASUREMENTS.md"
@@ -139,6 +141,19 @@
                 "| direction | 2 | 2 | 26 | 26 |",
                 "| sub-span | 94 | 75 | 39 | 33 |",
                 "| lexical-divergence | 0 | 0 | 0 | 0 |"
+            ],
+            "documents": [
+                "docs/MEASUREMENTS.md"
+            ]
+        },
+        {
+            "id": "guards.languages",
+            "command": "./gradlew :kmemo-core:jvmTest --tests '*LanguagePackTest*'",
+            "reproducibleOutsideTheJvm": false,
+            "claims": [
+                "| German | 690 → 89 of 1073 | 339 → 756 of 895 |",
+                "| Spanish | 261 → 269 of 1092 | 718 → 689 of 907 |",
+                "| French | 242 → 247 of 1083 | 723 → 695 of 903 |"
             ],
             "documents": [
                 "docs/MEASUREMENTS.md"

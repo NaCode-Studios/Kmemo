@@ -70,7 +70,7 @@ variant, or an inflection. Not whether they are synonyms.
 The one-edit cap is deliberate. At two edits `Austria` and `Australia` collapse into one token and
 every rule built on this waves through the swap it exists to catch.
 
-### `entityTokens(text, sentenceOpeners, nonEntityCapitals)`
+### `entityTokens(text, sentenceOpeners, nonEntityCapitals, abbreviations, twoCapitals)`
 
 The capitalized tokens that plausibly name something, lowercased, as a set.
 
@@ -80,12 +80,12 @@ Walk the tokens of `text` in order and keep a token when all of these hold:
 - it is at least 2 characters long;
 - its first character is uppercase;
 - its lowercase form is not in `nonEntityCapitals`;
-- it is **not** both in `sentenceOpeners` and opening a sentence.
+- it is **not** both in `sentenceOpeners` and opening a sentence;
+- when `twoCapitals` is set, it has at least two uppercase characters.
 
 A token opens a sentence when the text between it and the previous token contains `.`, `?` or `!`.
-A `.` does not end a sentence when the previous token is a single letter or is one of the
-abbreviations listed under [Implementation-defined data](#implementation-defined-data). A `:` or `;`
-never ends a sentence.
+A `.` does not end a sentence when the previous token is a single letter or is in `abbreviations`. A `:`
+or `;` never ends a sentence.
 
 Two failed approaches are recorded because both are the obvious ones. Treating `:` and `;` as
 boundaries loses `Java` in `"Compare Python vs. Java"` and `Austria` in `"Country: Austria. Give me
@@ -191,6 +191,13 @@ that many consecutive tokens, none of them a stopword, has exactly those initial
 bounds are load-bearing. At two letters `US` is spelled out by *use software* and every `US`/`UK` swap
 is waved through. Requiring content words stops `API` finding *a programming interface*.
 
+In a language that writes every noun with a capital, a capital is no sign of a name. When the pack sets
+`capitalizesNouns`, the rule rejects in two cases. The first is the comparison above made with
+`twoCapitals`, so that only tokens such as `DSGVO` and `GitHub` take part. The second is the comparison
+made without it, when the names left on both sides are the whole difference between the prompts by
+`differsOnlyBy`, with those names ignored and a tolerance of 0. The capital of `Österreich` against the
+capital of `Australien` is the second case.
+
 An optional variant compares names whatever their case or ending, for questions typed quickly by the
 public. It drops an exclusive entity as well when the other prompt has a token that is the same name: an
 equal token, for an entity of at least **3** characters, or one that shares a stem of at least **4** and
@@ -292,6 +299,9 @@ Every list a rule reads is in the pack, so a language is one object and no rule 
 `abbreviations`, the words whose trailing period does not end a sentence, is there too. It is tokenizer
 data, but `entityTokens` gives a different answer without it, so an implementation needs the same list to
 reproduce the vectors.
+
+`capitalizesNouns` is the one entry that is not a list. It says that the language writes every noun with a
+capital, as German does, and `entity` states what follows from it.
 
 A pack that leaves `nameSuffixes` or `interchangeable` empty is complete. Both only ever forgive, so
 leaving them out refuses more.

@@ -84,6 +84,9 @@ internal object Text {
      * sentence-opening capital as an entity, and [Vocabulary.SENTENCE_OPENERS] carves out the
      * grammar words. An unusual opener costs a call; a missed entity costs a wrong answer.
      *
+     * With [twoCapitals] only a token that has two of them counts: `GDPR`, `GitHub`. That is what is left
+     * of the signal in a language that capitalizes every noun.
+     *
      * Returned lowercased, so `GitHub` and `Github` are the same entity.
      */
     fun entityTokens(
@@ -91,6 +94,7 @@ internal object Text {
         sentenceOpeners: Set<String> = Vocabulary.SENTENCE_OPENERS,
         nonEntityCapitals: Set<String> = Vocabulary.NON_ENTITY_CAPITALS,
         abbreviations: Set<String> = Vocabulary.ABBREVIATIONS,
+        twoCapitals: Boolean = false,
     ): Set<String> {
         val matches = TOKEN.findAll(text).toList()
         val result = LinkedHashSet<String>()
@@ -99,6 +103,7 @@ internal object Text {
             if (index == 0) continue
             if (token.length < 2) continue
             if (!token.first().isUpperCase()) continue
+            if (twoCapitals && token.count { it.isUpperCase() } < 2) continue
             if (token.lowercase() in nonEntityCapitals) continue
             if (token.lowercase() in sentenceOpeners && opensSentence(text, matches, index, abbreviations)) continue
             result.add(token.lowercase())

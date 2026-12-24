@@ -55,6 +55,18 @@ kotlin {
                     "kmemo.streamCorpus.required",
                     providers.gradleProperty("streamCorpusRequired").getOrElse("false"),
                 )
+                // Pairs in the languages the vocabulary packs cover.
+                for (language in listOf("de", "es", "fr")) {
+                    systemProperty(
+                        "kmemo.languageCorpus.$language",
+                        rootProject.layout.buildDirectory
+                            .file("language-corpus/$language.json").get().asFile.path,
+                    )
+                }
+                systemProperty(
+                    "kmemo.languageCorpus.required",
+                    providers.gradleProperty("languageCorpusRequired").getOrElse("false"),
+                )
                 // The published specification is generated from these guards and committed, the way
                 // the API dumps are. -PupdateGuardSpec=true rewrites it; without it a drift fails.
                 systemProperty(
@@ -69,6 +81,9 @@ kotlin {
                     rootProject.layout.buildDirectory.file("qqp-corpus/qqp-questions.json"),
                     rootProject.layout.buildDirectory.file("stream-corpus/search.json"),
                     rootProject.layout.buildDirectory.file("stream-corpus/arena.json"),
+                    rootProject.layout.buildDirectory.file("language-corpus/de.json"),
+                    rootProject.layout.buildDirectory.file("language-corpus/es.json"),
+                    rootProject.layout.buildDirectory.file("language-corpus/fr.json"),
                 )
                     .withPropertyName("fetchedCorpora")
                     .withPathSensitivity(PathSensitivity.NONE)
@@ -83,6 +98,8 @@ kotlin {
                     .withPathSensitivity(PathSensitivity.RELATIVE)
                 // Which figures this run measured and which it had to skip, for tools/figures/check.py.
                 outputs.dir(layout.buildDirectory.dir("figures")).withPropertyName("measuredFigures").optional()
+                // What every guard says about every pair, for the Python package to be compared with.
+                outputs.dir(layout.buildDirectory.dir("verdicts")).withPropertyName("verdicts").optional()
                 // The corpus measurements are independent and dominate the suite, so classes run side
                 // by side. Half the cores, at most four: each fork is a JVM of its own.
                 maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 4)

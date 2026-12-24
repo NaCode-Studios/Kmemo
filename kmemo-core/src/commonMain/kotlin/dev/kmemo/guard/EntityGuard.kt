@@ -30,6 +30,7 @@ public class EntityGuard private constructor(
     private val abbreviations: Set<String>,
     /** `null` compares names exactly, which is the default. See [forgiving]. */
     private val nameSuffixes: Set<String>?,
+    private val capitalizesNouns: Boolean,
 ) : MatchGuard {
 
     /** The guard with English abbreviations. Use [from] to read every list from one pack. */
@@ -38,7 +39,7 @@ public class EntityGuard private constructor(
         sentenceOpeners: Set<String> = Vocabulary.SENTENCE_OPENERS,
         nonEntityCapitals: Set<String> = Vocabulary.NON_ENTITY_CAPITALS,
     ) : this(
-        stopwords, sentenceOpeners, nonEntityCapitals, Vocabulary.ABBREVIATIONS, null,
+        stopwords, sentenceOpeners, nonEntityCapitals, Vocabulary.ABBREVIATIONS, null, false,
     )
 
     /** The English defaults, kept as a constructor compiled code can already refer to. */
@@ -47,21 +48,38 @@ public class EntityGuard private constructor(
     override val name: String get() = "entity"
 
     override fun evaluate(query: String, candidate: String): GuardVerdict {
-        val queryEntities = entitiesOf(query)
-        val candidateEntities = entitiesOf(candidate)
-        if (queryEntities.isEmpty() || candidateEntities.isEmpty()) return GuardVerdict.Accept
-
-        val onlyInQuery = missingFrom(candidate, queryEntities - candidateEntities)
-        val onlyInCandidate = missingFrom(query, candidateEntities - queryEntities)
-        if (onlyInQuery.isEmpty() || onlyInCandidate.isEmpty()) return GuardVerdict.Accept
-
+        val (onlyInQuery, onlyInCandidate) = swap(query, candidate, twoCapitals = capitalizesNouns)
+            ?: nounSwap(query, candidate)
+            ?: return GuardVerdict.Accept
         return GuardVerdict.Reject(
             "named entities swapped: query says $onlyInQuery where cached prompt says $onlyInCandidate",
         )
     }
 
-    private fun entitiesOf(text: String): Set<String> =
-        Text.entityTokens(text, sentenceOpeners, nonEntityCapitals, abbreviations)
+    /**
+     * In a language that capitalizes every noun, two rewordings of one question swap capitalized words
+     * all the time. So the swap counts only where it is the whole difference, as between the capital of
+     * `Österreich` and the capital of `Australien`.
+     */
+    private fun nounSwap(query: String, candidate: String): Pair<Set<String>, Set<String>>? {
+        if (!capitalizesNouns) return null
+        return swap(query, candidate, twoCapitals = false)
+            ?.takeIf { (left, right) -> Text.differsOnlyBy(query, candidate, left + right, stopwords) }
+    }
+
+    /** The names each prompt has and the other lacks, or `null` unless both have some. */
+    private fun swap(query: String, candidate: String, twoCapitals: Boolean): Pair<Set<String>, Set<String>>? {
+        val queryEntities = entitiesOf(query, twoCapitals)
+        val candidateEntities = entitiesOf(candidate, twoCapitals)
+        if (queryEntities.isEmpty() || candidateEntities.isEmpty()) return null
+
+        val onlyInQuery = missingFrom(candidate, queryEntities - candidateEntities)
+        val onlyInCandidate = missingFrom(query, candidateEntities - queryEntities)
+        return if (onlyInQuery.isEmpty() || onlyInCandidate.isEmpty()) null else onlyInQuery to onlyInCandidate
+    }
+
+    private fun entitiesOf(text: String, twoCapitals: Boolean): Set<String> =
+        Text.entityTokens(text, sentenceOpeners, nonEntityCapitals, abbreviations, twoCapitals)
 
     /**
      * The [entities] that [other] does not spell out, nor, when the guard is [forgiving], name in
@@ -142,6 +160,7 @@ public class EntityGuard private constructor(
             vocabulary.nonEntityCapitals,
             vocabulary.abbreviations,
             null,
+            vocabulary.capitalizesNouns,
         )
 
         /**
@@ -163,6 +182,7 @@ public class EntityGuard private constructor(
             vocabulary.nonEntityCapitals,
             vocabulary.abbreviations,
             vocabulary.nameSuffixes,
+            vocabulary.capitalizesNouns,
         )
     }
 }

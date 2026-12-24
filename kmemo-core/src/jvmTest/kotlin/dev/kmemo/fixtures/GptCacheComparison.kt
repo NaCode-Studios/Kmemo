@@ -1,6 +1,7 @@
 package dev.kmemo.fixtures
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -20,6 +21,9 @@ data class GptCacheResult(
     val nearMisses: Int,
     val paraphrasesServed: Int,
     val paraphrases: Int,
+    /** What the evaluator gave each pair, in corpus order. It serves at [threshold] and above. */
+    val scores: List<Double>,
+    val threshold: Double,
 ) {
     val precision: Double get() = paraphrasesServed.toDouble() / (paraphrasesServed + nearMissesServed)
     val recall: Double get() = paraphrasesServed.toDouble() / paraphrases
@@ -106,6 +110,8 @@ object GptCacheComparison {
             nearMisses = fields.getValue("nearMisses").jsonPrimitive.int,
             paraphrasesServed = fields.getValue("paraphrasesServed").jsonPrimitive.int,
             paraphrases = fields.getValue("paraphrases").jsonPrimitive.int,
+            scores = fields.getValue("scores").jsonArray.map { it.jsonPrimitive.double },
+            threshold = root.getValue("rankThreshold").jsonPrimitive.double,
         )
     }
 }

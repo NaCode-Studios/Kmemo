@@ -72,12 +72,17 @@ class LocalizedGuardsTest {
             "Wie kann ich den Cache aktivieren" to "Wie kann ich den Cache deaktivieren", // antonym
             "Welche Lebensmittel vor dem Laufen essen" to "Welche Lebensmittel nicht vor dem Laufen essen", // negation
             "Wie ist das Wetter heute" to "Wie ist das Wetter morgen", // temporal
+            "Was ist die Hauptstadt von Österreich" to "Was ist die Hauptstadt von Australien", // entity
+            "Welche Pflichten nennt die DSGVO" to "Welche Pflichten hat man laut DORA in Banken", // entity
         )
 
         assertAllKept(
             guards,
             "Wie kehre ich eine Liste in Python um" to "Wie kann ich eine Liste in Python umkehren",
             "Was ist die Hauptstadt von Frankreich" to "Nenne die Hauptstadt von Frankreich",
+            // Every noun is capitalized, so a reworded question swaps capitals without swapping names.
+            "Wie ändere ich das Passwort für mein Konto?" to
+                "Kontopasswort ändern: wie lautet der Weg in den Einstellungen?",
         )
     }
 

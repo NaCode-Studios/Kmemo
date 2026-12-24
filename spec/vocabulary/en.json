@@ -1,6 +1,7 @@
 {
-    "about": "The English marker sets the guards in spec/guards/SPEC.md read from. They are data, not rules: an implementation that supplies its own markers for another language is still conformant, and the vectors are stated against this pack so that two implementations reading the same data must reach the same verdicts.",
+    "about": "The English marker sets the guards in spec/guards/SPEC.md read from. They are data, not rules: an implementation that supplies its own markers is still conformant, and the vectors are stated against the English pack so that two implementations reading the same data must reach the same verdicts.",
     "language": "en",
+    "capitalizesNouns": false,
     "stopwords": [
         "a",
         "about",

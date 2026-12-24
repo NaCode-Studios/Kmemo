@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "kmemo"
+version = "2.4.0"
+description = "Refuse the wrong answer from a semantic cache: guards that read two prompts and say whether one answer serves both."
+readme = "README.md"
+requires-python = ">=3.9"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [{ name = "NaCode Studios" }]
+keywords = ["llm", "semantic-cache", "gptcache", "cache", "prompt", "embeddings"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Programming Language :: Python :: 3",
+    "Topic :: Software Development :: Libraries",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/NaCode-Studios/Kmemo"
+Documentation = "https://github.com/NaCode-Studios/Kmemo/tree/main/python"
+Changelog = "https://github.com/NaCode-Studios/Kmemo/blob/main/CHANGELOG.md"
+Issues = "https://github.com/NaCode-Studios/Kmemo/issues"
+
+[project.scripts]
+kmemo = "kmemo.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kmemo"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "README.md", "LICENSE"]

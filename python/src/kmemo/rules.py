@@ -1,14 +1,7 @@
-"""The guard rules of spec/guards/SPEC.md, in Python, from the specification.
+"""The guard rules of spec/guards/SPEC.md, written from the specification.
 
-This module exists to answer one question with a fact instead of a claim: can somebody who has never
-read this repository's Kotlin implement its rules from the written specification and get the same
-answers? Nothing here imports from the JVM, nothing here was translated line by line, and the marker
-sets are read from spec/vocabulary/en.json rather than restated.
-
-Run `score.py` to check it. It reproduces the published near-miss and paraphrase counts for
-MatchGuards.standard() on every split, and passes every conformance vector.
-
-Sections follow SPEC.md in order: the shared operations first, then one function per rule.
+The shared operations come first and then one function per rule, in the order of that document. The words
+the rules look for are not here: they are in the vocabulary pack of the language.
 """
 
 from __future__ import annotations
@@ -115,7 +108,7 @@ def _opens_sentence(text: str, matches: list[re.Match[str]], index: int,
 
 
 def entity_tokens(text: str, sentence_openers: frozenset[str], non_entity_capitals: frozenset[str],
-                  abbreviations: frozenset[str]):
+                  abbreviations: frozenset[str], two_capitals: bool = False) -> list[str]:
     """Capitalized tokens that plausibly name something, lowercased, in order, deduplicated."""
     matches = list(TOKEN.finditer(text))
     result: dict[str, None] = {}
@@ -126,6 +119,8 @@ def entity_tokens(text: str, sentence_openers: frozenset[str], non_entity_capita
         if len(token) < 2:
             continue
         if not token[0].isupper():
+            continue
+        if two_capitals and sum(c.isupper() for c in token) < 2:
             continue
         lowered = token.lower()
         if lowered in non_entity_capitals:
@@ -166,10 +161,12 @@ class Vocabulary:
     framing_markers: frozenset[str]
     name_suffixes: frozenset[str]
     interchangeable: dict[str, frozenset[int]]
+    capitalizes_nouns: bool
 
     @staticmethod
-    def load(path: Path) -> "Vocabulary":
-        raw = json.loads(path.read_text(encoding="utf-8"))
+    def load(path: "str | Path") -> "Vocabulary":
+        """Reads a pack shaped like spec/vocabulary/en.json."""
+        raw = json.loads(Path(path).read_text(encoding="utf-8"))
         opposites: dict[str, set[str]] = {}
         for left, right in raw["antonyms"]:
             opposites.setdefault(left, set()).add(right)
@@ -195,6 +192,7 @@ class Vocabulary:
             framing_markers=frozenset(raw["framingMarkers"]),
             name_suffixes=frozenset(raw["nameSuffixes"]),
             interchangeable={k: frozenset(v) for k, v in groups.items()},
+            capitalizes_nouns=raw["capitalizesNouns"],
         )
 
 
@@ -276,13 +274,24 @@ def _antonym_counts(text: str, v: Vocabulary) -> dict[str, int]:
 
 
 def entity(query: str, candidate: str, v: Vocabulary, forgiving=False) -> bool:
-    left = entity_tokens(query, v.sentence_openers, v.non_entity_capitals, v.abbreviations)
-    right = entity_tokens(candidate, v.sentence_openers, v.non_entity_capitals, v.abbreviations)
-    if not left or not right:
+    if _entity_swap(query, candidate, v, forgiving, two_capitals=v.capitalizes_nouns):
+        return True
+    if not v.capitalizes_nouns:
         return False
+    # Every noun has a capital here, so a swap of two of them counts only as the whole difference.
+    nouns = _entity_swap(query, candidate, v, forgiving, two_capitals=False)
+    return bool(nouns) and differs_only_by(query, candidate, frozenset(nouns), v.stopwords)
+
+
+def _entity_swap(query: str, candidate: str, v: Vocabulary, forgiving: bool, two_capitals: bool) -> list[str]:
+    """The names each prompt has and the other lacks, or nothing unless both have some."""
+    left, right = (
+        entity_tokens(text, v.sentence_openers, v.non_entity_capitals, v.abbreviations, two_capitals)
+        for text in (query, candidate)
+    )
     only_left = _missing_from(candidate, [e for e in left if e not in right], v, forgiving)
     only_right = _missing_from(query, [e for e in right if e not in left], v, forgiving)
-    return bool(only_left) and bool(only_right)
+    return only_left + only_right if left and right and only_left and only_right else []
 
 
 def _missing_from(other: str, entities: list[str], v: Vocabulary, forgiving: bool) -> list[str]:
@@ -521,15 +530,7 @@ SHORT_QUESTIONS = [
     for name, rule in STANDARD
 ]
 
-
 PUBLIC_QUESTIONS = [
     (name, (lambda q, c, v: entity(q, c, v, forgiving=True)) if name == "entity" else rule)
     for name, rule in STANDARD
 ]
-
-
-def rejects(chain, query: str, candidate: str, v: Vocabulary) -> bool:
-    """Whether any rule in the chain rejects, in either direction. See spec/corpus/METRIC.md."""
-    return any(
-        rule(query, candidate, v) or rule(candidate, query, v) for _, rule in chain
-    )
