@@ -35,6 +35,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Fetch the build's plugins
+        run: .github/scripts/fetch-plugins.sh
+
       - name: Generate API docs (Dokka, HTML)
         run: ./gradlew dokkaGenerate --no-daemon --stacktrace
 

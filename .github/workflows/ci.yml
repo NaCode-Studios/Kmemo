@@ -42,6 +42,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Fetch the build's plugins
+        run: .github/scripts/fetch-plugins.sh
+
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
@@ -119,9 +122,12 @@ jobs:
             kmemo-core/src/jvmTest/resources/{near-miss,held-out,validation}-corpus.json \
             build/external-corpus/paws-wiki-test.json build/qqp-corpus/qqp-questions.json
 
-      # The archive a reader downloads instead of cloning this repository.
-      - name: Build the corpus bundle
-        run: ./gradlew corpusBundle --no-daemon
+      # The two files a reader downloads from a release, and the second one run the way they would run it.
+      - name: Build the corpus bundle and the replay command
+        run: |
+          ./gradlew corpusBundle :kmemo-replay:replayJar --no-daemon
+          printf 'What causes jet lag?\nWhy do people get jet lag?\nHow tall is Everest?\n' > prompts.txt
+          java -jar build/distributions/kmemo-replay.jar prompts.txt
 
       - name: Upload test reports
         if: failure()
@@ -153,6 +159,9 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Fetch the build's plugins
+        run: .github/scripts/fetch-plugins.sh
+
       - name: Compile and test the Apple targets
         run: >-
           ./gradlew
@@ -165,6 +174,40 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: test-reports-apple
+          path: |
+            **/build/reports/tests/
+            **/build/test-results/
+          retention-days: 7
+
+  # The Windows target compiles on any host and runs on Windows alone. The file store has code of its own
+  # there, for a rename the C runtime will not do.
+  windows-target:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Set up JDK
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+
+      - name: Fetch the build's plugins
+        shell: bash
+        run: .github/scripts/fetch-plugins.sh
+
+      - name: Compile and test the Windows target
+        shell: bash
+        run: ./gradlew mingwX64Test --no-daemon --stacktrace
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-reports-windows
           path: |
             **/build/reports/tests/
             **/build/test-results/

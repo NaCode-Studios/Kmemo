@@ -1,0 +1,3 @@
+# A Windows checkout would give these CRLF line endings, and a shell refuses to run them.
+*.sh text eol=lf
+gradlew text eol=lf

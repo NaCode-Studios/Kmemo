@@ -31,14 +31,35 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
 
+      - name: Fetch the build's plugins
+        run: .github/scripts/fetch-plugins.sh
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
       # Assembled before the attestation so the provenance covers the exact files the publish step
       # uploads: the publish tasks find these up to date and send them rather than rebuilding.
       - name: Assemble the published artifacts
         run: ./gradlew assemble --no-daemon --no-configuration-cache
 
+      # What the release carries besides the Maven artifacts: the corpora and the guard rules as one
+      # archive with a SHA-256 per file, the command that replays a log, and the Python package. The
+      # README and spec/README.md link them, so a release without one of them is a broken link.
+      - name: Assemble the release files
+        run: |
+          ./gradlew corpusBundle :kmemo-replay:replayJar --no-daemon --no-configuration-cache
+          python -m pip wheel --no-deps --wheel-dir build/distributions ./python
+          VERSION="${GITHUB_REF_NAME#v}"
+          [ "$GITHUB_EVENT_NAME" = push ] || VERSION="$(sed -n 's/^version = "\(.*\)"$/\1/p' build.gradle.kts)"
+          for file in "kmemo-corpus-$VERSION.zip" kmemo-replay.jar "kmemo-$VERSION-py3-none-any.whl"; do
+            [ -f "build/distributions/$file" ] || { echo "::error::no $file"; exit 1; }
+          done
+
       # Derived from the build, not listed by hand. A module that starts publishing is attested without
       # anyone remembering to add it here, one that ships no jar (the BOM) is skipped, and a module that
-      # builds a jar but is not published (the TCK, the benchmarks, the example) is never attested.
+      # builds a jar but is not published (the benchmarks, the examples) is never attested.
       - name: Collect the published artifacts
         id: artifacts
         run: |
@@ -48,11 +69,12 @@ jobs:
             # and its Apple, Linux and Windows artifacts are klibs. Globbing jars alone would have
             # published the native targets with no provenance while the README claimed every artifact
             # carries one.
-            for m in $(grep -l 'mavenPublishing' */build.gradle.kts | xargs -n1 dirname); do
+            for m in $(.github/scripts/published-modules.sh); do
               for ext in jar klib; do
                 compgen -G "$m/build/libs/*.$ext" >/dev/null && echo "$m/build/libs/*.$ext"
               done
             done
+            echo "build/distributions/*"
             echo PATHS
           } >> "$GITHUB_OUTPUT"
 
@@ -89,50 +111,57 @@ jobs:
           [ -s notes.md ] || { echo "::error::no CHANGELOG.md section for $VERSION"; exit 1; }
           gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --notes-file notes.md
 
-      # The corpora, the metric and the guard rules, as one archive with a SHA-256 per file. It is
-      # attached here rather than published to a registry because it is data and prose rather than
-      # code, and because a figure quoted against a version has to be able to name bytes. spec/README.md
-      # tells a reader it is on the release, so it has to be.
-      - name: Attach the corpus bundle
+      - name: Attach the release files
         if: github.event_name == 'push'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          ./gradlew corpusBundle --no-daemon
-          VERSION="${GITHUB_REF_NAME#v}"
-          BUNDLE="build/distributions/kmemo-corpus-$VERSION.zip"
-          [ -f "$BUNDLE" ] || { echo "::error::no corpus bundle at $BUNDLE"; exit 1; }
-          gh release upload "$GITHUB_REF_NAME" "$BUNDLE"
+        run: gh release upload "$GITHUB_REF_NAME" build/distributions/*
 
-      # Metadata only, not a distribution channel: this tells GitHub which artifacts the repository
-      # built and where they actually live, so the Packages panel reflects Maven Central instead of
-      # sitting empty. Nothing is hosted here and nobody downloads from here, which is the whole
-      # difference from the GitHub Packages copy dropped in this same release.
-      #
-      # Non-fatal on purpose. It annotates a publish that has already succeeded, so a metadata call
-      # failing must never turn a good release into a failed one. The endpoint is org-scoped and the
-      # write permission is undocumented, so if GITHUB_TOKEN turns out not to carry it, set an
-      # ARTIFACT_METADATA_TOKEN secret with org access and this starts working with no code change.
+      - name: Keep the Python package for the PyPI job
+        uses: actions/upload-artifact@v7
+        with:
+          name: python-package
+          path: build/distributions/kmemo-*.whl
+          retention-days: 7
+
+  # A job of its own, because it runs after everything is published and a failure here cannot take any of
+  # that back. It makes the run red, and it can be run again without publishing twice.
+  #
+  # `artifact-metadata: write` is what the endpoint needs. Without it GitHub answers 404 "no artifacts
+  # found", as if the request were wrong.
+  verify:
+    needs: publish
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      artifact-metadata: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check that the release resolves from Maven Central
+        run: .github/scripts/await-central.sh "${GITHUB_REF_NAME#v}"
+
       - name: Link the published artifacts to this repository
-        if: github.event_name == 'push'
-        continue-on-error: true
         env:
-          GH_TOKEN: ${{ secrets.ARTIFACT_METADATA_TOKEN || secrets.GITHUB_TOKEN }}
-        run: |
-          VERSION="${GITHUB_REF_NAME#v}"
-          BASE="https://repo1.maven.org/maven2/io/github/nacode-studios"
-          for m in $(grep -l 'mavenPublishing' */build.gradle.kts | xargs -n1 dirname); do
-            JAR="$m/build/libs/$m-$VERSION.jar"
-            # The BOM ships no jar, so it has nothing to record.
-            [ -f "$JAR" ] || continue
-            gh api -X POST "/orgs/${GITHUB_REPOSITORY_OWNER}/artifacts/metadata/storage-record" \
-              -H "X-GitHub-Api-Version: 2026-03-10" \
-              -f name="$m" \
-              -f version="$VERSION" \
-              -f digest="sha256:$(shasum -a 256 "$JAR" | cut -d' ' -f1)" \
-              -f registry_url="https://repo1.maven.org/maven2/" \
-              -f artifact_url="$BASE/$m/$VERSION/$m-$VERSION.jar" \
-              -f repository="io.github.nacode-studios" \
-              -f status="active" \
-              --silent && echo "recorded $m $VERSION"
-          done
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: git tag --list 'v*' | sed 's/^v//' | sort -V | xargs .github/scripts/link-artifacts.sh
+
+  # Off until the repository variable PUBLISH_TO_PYPI is `true`. PyPI has to be told first that this
+  # workflow may publish the project, under the project's Trusted Publishers, and then no token is stored.
+  pypi:
+    needs: publish
+    if: github.event_name == 'push' && vars.PUBLISH_TO_PYPI == 'true'
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: python-package
+          path: dist
+      - uses: pypa/gh-action-pypi-publish@release/v1
