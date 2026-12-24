@@ -25,7 +25,7 @@ recorded=0 present=0 failed=0
 for version in "$@"; do
   for module in $("$(dirname "$0")/published-modules.sh"); do
     url="$REGISTRY${GROUP//.//}/$module/$version/$module-$version.jar"
-    status="$(curl -s --retry 3 -o "$work/jar" -w '%{http_code}' "$url")"
+    status="$(curl -s --retry 3 -o "$work/jar" -w '%{http_code}' "$url" || true)"
     case "$status" in
       200) ;;
       # The BOM has no jar, and a module that did not exist yet has nothing at that version.
@@ -33,13 +33,15 @@ for version in "$@"; do
       *) echo "::error::$url answered $status"; failed=$((failed + 1)); continue ;;
     esac
     digest="sha256:$(shasum -a 256 "$work/jar" | cut -d' ' -f1)"
-    # A digest nobody has recorded answers 404, which is the case this step exists for.
+    # A digest nobody has recorded answers 404, which is the case this step exists for. The answer goes to
+    # a file first: `grep -q` stops reading at a match, and under pipefail that would hide the match.
     if gh api -H "$API" "/orgs/$OWNER/artifacts/$digest/metadata/storage-records" \
-        --jq '.storage_records[].artifact_url' 2> "$work/error" | grep -qxF "$url"; then
-      present=$((present + 1))
-      continue
-    fi
-    if [ -s "$work/error" ] && ! grep -q 'HTTP 404' "$work/error"; then
+        --jq '.storage_records[].artifact_url' > "$work/records" 2> "$work/error"; then
+      if grep -qxF "$url" "$work/records"; then
+        present=$((present + 1))
+        continue
+      fi
+    elif ! grep -q 'HTTP 404' "$work/error"; then
       echo "::error::could not read the records of $module $version: $(cat "$work/error")"
       failed=$((failed + 1))
       continue
