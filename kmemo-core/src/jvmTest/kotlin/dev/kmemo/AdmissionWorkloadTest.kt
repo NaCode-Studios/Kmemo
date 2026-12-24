@@ -1,5 +1,6 @@
 package dev.kmemo
 
+import dev.kmemo.figures.PublishedFigures
 import dev.kmemo.store.InMemoryStore
 import kotlinx.coroutines.test.runTest
 import java.util.Locale
@@ -18,6 +19,28 @@ import kotlin.test.assertTrue
  * extra information and does not fit inside the JS runner's per-test budget.
  */
 class AdmissionWorkloadTest {
+
+    /** The table `docs/MEASUREMENTS.md` carries. */
+    @Test
+    fun `publish the replayed workload`() = runTest {
+        val rows = listOf(
+            "none (the default)" to null,
+            "admit on the 2nd sighting" to AdmissionPolicy(),
+            "admit on the 3rd" to AdmissionPolicy(minSightings = 3),
+        ).map { (label, policy) ->
+            val cache = replayed(policy)
+            val stats = cache.stats()
+            String.format(
+                Locale.ROOT, "| %s | %.1f%% | %,d | %,d |",
+                label, 100.0 * stats.hitRate, cache.size(), stats.writesNotAdmitted,
+            )
+        }
+        PublishedFigures.check(
+            id = "admission.workload",
+            command = "./gradlew :kmemo-core:jvmTest --tests '*AdmissionWorkloadTest*'",
+            claims = rows,
+        )
+    }
 
     /** Not an assertion: the table the README quotes. */
     @Test

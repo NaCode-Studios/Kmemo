@@ -376,6 +376,26 @@ sealed interface dev.kmemo/PolicyVerdict { // dev.kmemo/PolicyVerdict|null[0]
     }
 }
 
+final class dev.kmemo.calibration/Alternative { // dev.kmemo.calibration/Alternative|null[0]
+    constructor <init>(kotlin/Double, dev.kmemo.calibration/PolicyOutcome) // dev.kmemo.calibration/Alternative.<init>|<init>(kotlin.Double;dev.kmemo.calibration.PolicyOutcome){}[0]
+
+    final val measured // dev.kmemo.calibration/Alternative.measured|{}measured[0]
+        final fun <get-measured>(): dev.kmemo.calibration/PolicyOutcome // dev.kmemo.calibration/Alternative.measured.<get-measured>|<get-measured>(){}[0]
+    final val threshold // dev.kmemo.calibration/Alternative.threshold|{}threshold[0]
+        final fun <get-threshold>(): kotlin/Double // dev.kmemo.calibration/Alternative.threshold.<get-threshold>|<get-threshold>(){}[0]
+}
+
+final class dev.kmemo.calibration/CalibratedPolicy { // dev.kmemo.calibration/CalibratedPolicy|null[0]
+    constructor <init>(kotlin/Double, kotlin.collections/List<dev.kmemo.guard/MatchGuard>) // dev.kmemo.calibration/CalibratedPolicy.<init>|<init>(kotlin.Double;kotlin.collections.List<dev.kmemo.guard.MatchGuard>){}[0]
+
+    final val guards // dev.kmemo.calibration/CalibratedPolicy.guards|{}guards[0]
+        final fun <get-guards>(): kotlin.collections/List<dev.kmemo.guard/MatchGuard> // dev.kmemo.calibration/CalibratedPolicy.guards.<get-guards>|<get-guards>(){}[0]
+    final val threshold // dev.kmemo.calibration/CalibratedPolicy.threshold|{}threshold[0]
+        final fun <get-threshold>(): kotlin/Double // dev.kmemo.calibration/CalibratedPolicy.threshold.<get-threshold>|<get-threshold>(){}[0]
+
+    final fun toString(): kotlin/String // dev.kmemo.calibration/CalibratedPolicy.toString|toString(){}[0]
+}
+
 final class dev.kmemo.calibration/CalibrationReport { // dev.kmemo.calibration/CalibrationReport|null[0]
     constructor <init>(kotlin/Int, kotlin/Int, kotlin/Int, kotlin.collections/List<dev.kmemo.calibration/ThresholdOutcome>, dev.kmemo.calibration/ThresholdOutcome, dev.kmemo.calibration/ThresholdOutcome?, dev.kmemo.calibration/ThresholdOutcome) // dev.kmemo.calibration/CalibrationReport.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.collections.List<dev.kmemo.calibration.ThresholdOutcome>;dev.kmemo.calibration.ThresholdOutcome;dev.kmemo.calibration.ThresholdOutcome?;dev.kmemo.calibration.ThresholdOutcome){}[0]
 
@@ -408,6 +428,80 @@ final class dev.kmemo.calibration/CalibrationReport { // dev.kmemo.calibration/C
     final fun toString(): kotlin/String // dev.kmemo.calibration/CalibrationReport.toString|toString(){}[0]
 }
 
+final class dev.kmemo.calibration/GuardEvidence { // dev.kmemo.calibration/GuardEvidence|null[0]
+    constructor <init>(kotlin/String, kotlin/Boolean, kotlin/Int, kotlin/Int) // dev.kmemo.calibration/GuardEvidence.<init>|<init>(kotlin.String;kotlin.Boolean;kotlin.Int;kotlin.Int){}[0]
+
+    final val guard // dev.kmemo.calibration/GuardEvidence.guard|{}guard[0]
+        final fun <get-guard>(): kotlin/String // dev.kmemo.calibration/GuardEvidence.guard.<get-guard>|<get-guard>(){}[0]
+    final val kept // dev.kmemo.calibration/GuardEvidence.kept|{}kept[0]
+        final fun <get-kept>(): kotlin/Boolean // dev.kmemo.calibration/GuardEvidence.kept.<get-kept>|<get-kept>(){}[0]
+    final val refusedCorrect // dev.kmemo.calibration/GuardEvidence.refusedCorrect|{}refusedCorrect[0]
+        final fun <get-refusedCorrect>(): kotlin/Int // dev.kmemo.calibration/GuardEvidence.refusedCorrect.<get-refusedCorrect>|<get-refusedCorrect>(){}[0]
+    final val refusedWrong // dev.kmemo.calibration/GuardEvidence.refusedWrong|{}refusedWrong[0]
+        final fun <get-refusedWrong>(): kotlin/Int // dev.kmemo.calibration/GuardEvidence.refusedWrong.<get-refusedWrong>|<get-refusedWrong>(){}[0]
+}
+
+final class dev.kmemo.calibration/PolicyCalibrator { // dev.kmemo.calibration/PolicyCalibrator|null[0]
+    constructor <init>(dev.kmemo/Embedder, kotlin.collections/List<dev.kmemo.guard/MatchGuard> = ...) // dev.kmemo.calibration/PolicyCalibrator.<init>|<init>(dev.kmemo.Embedder;kotlin.collections.List<dev.kmemo.guard.MatchGuard>){}[0]
+
+    final suspend fun calibrate(kotlin.collections/List<dev.kmemo.calibration/PromptPair>, kotlin/Double, kotlin/Double = ..., kotlin/Int = ...): dev.kmemo.calibration/PolicyReport // dev.kmemo.calibration/PolicyCalibrator.calibrate|calibrate(kotlin.collections.List<dev.kmemo.calibration.PromptPair>;kotlin.Double;kotlin.Double;kotlin.Int){}[0]
+
+    final object Companion { // dev.kmemo.calibration/PolicyCalibrator.Companion|null[0]
+        final const val DEFAULT_HELD_OUT // dev.kmemo.calibration/PolicyCalibrator.Companion.DEFAULT_HELD_OUT|{}DEFAULT_HELD_OUT[0]
+            final fun <get-DEFAULT_HELD_OUT>(): kotlin/Double // dev.kmemo.calibration/PolicyCalibrator.Companion.DEFAULT_HELD_OUT.<get-DEFAULT_HELD_OUT>|<get-DEFAULT_HELD_OUT>(){}[0]
+
+        final fun choose(kotlin.collections/List<dev.kmemo.calibration/ScoredPromptPair>, kotlin.collections/List<dev.kmemo.guard/MatchGuard> = ..., kotlin/Double, kotlin/Double = ..., kotlin/Int = ...): dev.kmemo.calibration/PolicyReport // dev.kmemo.calibration/PolicyCalibrator.Companion.choose|choose(kotlin.collections.List<dev.kmemo.calibration.ScoredPromptPair>;kotlin.collections.List<dev.kmemo.guard.MatchGuard>;kotlin.Double;kotlin.Double;kotlin.Int){}[0]
+    }
+}
+
+final class dev.kmemo.calibration/PolicyOutcome { // dev.kmemo.calibration/PolicyOutcome|null[0]
+    constructor <init>(kotlin/Int, kotlin/Int, kotlin/Int, kotlin/Int) // dev.kmemo.calibration/PolicyOutcome.<init>|<init>(kotlin.Int;kotlin.Int;kotlin.Int;kotlin.Int){}[0]
+
+    final val matching // dev.kmemo.calibration/PolicyOutcome.matching|{}matching[0]
+        final fun <get-matching>(): kotlin/Int // dev.kmemo.calibration/PolicyOutcome.matching.<get-matching>|<get-matching>(){}[0]
+    final val pairs // dev.kmemo.calibration/PolicyOutcome.pairs|{}pairs[0]
+        final fun <get-pairs>(): kotlin/Int // dev.kmemo.calibration/PolicyOutcome.pairs.<get-pairs>|<get-pairs>(){}[0]
+    final val recall // dev.kmemo.calibration/PolicyOutcome.recall|{}recall[0]
+        final fun <get-recall>(): kotlin/Double // dev.kmemo.calibration/PolicyOutcome.recall.<get-recall>|<get-recall>(){}[0]
+    final val served // dev.kmemo.calibration/PolicyOutcome.served|{}served[0]
+        final fun <get-served>(): kotlin/Int // dev.kmemo.calibration/PolicyOutcome.served.<get-served>|<get-served>(){}[0]
+    final val servedCorrect // dev.kmemo.calibration/PolicyOutcome.servedCorrect|{}servedCorrect[0]
+        final fun <get-servedCorrect>(): kotlin/Int // dev.kmemo.calibration/PolicyOutcome.servedCorrect.<get-servedCorrect>|<get-servedCorrect>(){}[0]
+    final val servedWrong // dev.kmemo.calibration/PolicyOutcome.servedWrong|{}servedWrong[0]
+        final fun <get-servedWrong>(): kotlin/Int // dev.kmemo.calibration/PolicyOutcome.servedWrong.<get-servedWrong>|<get-servedWrong>(){}[0]
+    final val wrongShare // dev.kmemo.calibration/PolicyOutcome.wrongShare|{}wrongShare[0]
+        final fun <get-wrongShare>(): kotlin/Double // dev.kmemo.calibration/PolicyOutcome.wrongShare.<get-wrongShare>|<get-wrongShare>(){}[0]
+    final val wrongShareHigh // dev.kmemo.calibration/PolicyOutcome.wrongShareHigh|{}wrongShareHigh[0]
+        final fun <get-wrongShareHigh>(): kotlin/Double // dev.kmemo.calibration/PolicyOutcome.wrongShareHigh.<get-wrongShareHigh>|<get-wrongShareHigh>(){}[0]
+
+    final fun toString(): kotlin/String // dev.kmemo.calibration/PolicyOutcome.toString|toString(){}[0]
+}
+
+final class dev.kmemo.calibration/PolicyReport { // dev.kmemo.calibration/PolicyReport|null[0]
+    constructor <init>(kotlin/Double, dev.kmemo.calibration/CalibratedPolicy?, dev.kmemo.calibration/PolicyOutcome?, dev.kmemo.calibration/PolicyOutcome?, dev.kmemo.calibration/Alternative?, dev.kmemo.calibration/Alternative?, kotlin.collections/List<dev.kmemo.calibration/GuardEvidence>) // dev.kmemo.calibration/PolicyReport.<init>|<init>(kotlin.Double;dev.kmemo.calibration.CalibratedPolicy?;dev.kmemo.calibration.PolicyOutcome?;dev.kmemo.calibration.PolicyOutcome?;dev.kmemo.calibration.Alternative?;dev.kmemo.calibration.Alternative?;kotlin.collections.List<dev.kmemo.calibration.GuardEvidence>){}[0]
+
+    final val allGuards // dev.kmemo.calibration/PolicyReport.allGuards|{}allGuards[0]
+        final fun <get-allGuards>(): dev.kmemo.calibration/Alternative? // dev.kmemo.calibration/PolicyReport.allGuards.<get-allGuards>|<get-allGuards>(){}[0]
+    final val chosenOn // dev.kmemo.calibration/PolicyReport.chosenOn|{}chosenOn[0]
+        final fun <get-chosenOn>(): dev.kmemo.calibration/PolicyOutcome? // dev.kmemo.calibration/PolicyReport.chosenOn.<get-chosenOn>|<get-chosenOn>(){}[0]
+    final val confirmsBudget // dev.kmemo.calibration/PolicyReport.confirmsBudget|{}confirmsBudget[0]
+        final fun <get-confirmsBudget>(): kotlin/Boolean // dev.kmemo.calibration/PolicyReport.confirmsBudget.<get-confirmsBudget>|<get-confirmsBudget>(){}[0]
+    final val guards // dev.kmemo.calibration/PolicyReport.guards|{}guards[0]
+        final fun <get-guards>(): kotlin.collections/List<dev.kmemo.calibration/GuardEvidence> // dev.kmemo.calibration/PolicyReport.guards.<get-guards>|<get-guards>(){}[0]
+    final val maxWrongShare // dev.kmemo.calibration/PolicyReport.maxWrongShare|{}maxWrongShare[0]
+        final fun <get-maxWrongShare>(): kotlin/Double // dev.kmemo.calibration/PolicyReport.maxWrongShare.<get-maxWrongShare>|<get-maxWrongShare>(){}[0]
+    final val measured // dev.kmemo.calibration/PolicyReport.measured|{}measured[0]
+        final fun <get-measured>(): dev.kmemo.calibration/PolicyOutcome? // dev.kmemo.calibration/PolicyReport.measured.<get-measured>|<get-measured>(){}[0]
+    final val meetsBudget // dev.kmemo.calibration/PolicyReport.meetsBudget|{}meetsBudget[0]
+        final fun <get-meetsBudget>(): kotlin/Boolean // dev.kmemo.calibration/PolicyReport.meetsBudget.<get-meetsBudget>|<get-meetsBudget>(){}[0]
+    final val policy // dev.kmemo.calibration/PolicyReport.policy|{}policy[0]
+        final fun <get-policy>(): dev.kmemo.calibration/CalibratedPolicy? // dev.kmemo.calibration/PolicyReport.policy.<get-policy>|<get-policy>(){}[0]
+    final val thresholdOnly // dev.kmemo.calibration/PolicyReport.thresholdOnly|{}thresholdOnly[0]
+        final fun <get-thresholdOnly>(): dev.kmemo.calibration/Alternative? // dev.kmemo.calibration/PolicyReport.thresholdOnly.<get-thresholdOnly>|<get-thresholdOnly>(){}[0]
+
+    final fun summary(): kotlin/String // dev.kmemo.calibration/PolicyReport.summary|summary(){}[0]
+}
+
 final class dev.kmemo.calibration/PromptPair { // dev.kmemo.calibration/PromptPair|null[0]
     constructor <init>(kotlin/String, kotlin/String, kotlin/Boolean, kotlin/String? = ...) // dev.kmemo.calibration/PromptPair.<init>|<init>(kotlin.String;kotlin.String;kotlin.Boolean;kotlin.String?){}[0]
 
@@ -428,6 +522,58 @@ final class dev.kmemo.calibration/PromptPair { // dev.kmemo.calibration/PromptPa
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.kmemo.calibration/PromptPair.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.kmemo.calibration/PromptPair.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.kmemo.calibration/PromptPair.toString|toString(){}[0]
+}
+
+final class dev.kmemo.calibration/ReplayOutcome { // dev.kmemo.calibration/ReplayOutcome|null[0]
+    final val hitRate // dev.kmemo.calibration/ReplayOutcome.hitRate|{}hitRate[0]
+        final fun <get-hitRate>(): kotlin/Double // dev.kmemo.calibration/ReplayOutcome.hitRate.<get-hitRate>|<get-hitRate>(){}[0]
+    final val hits // dev.kmemo.calibration/ReplayOutcome.hits|{}hits[0]
+        final fun <get-hits>(): kotlin.collections/List<dev.kmemo.calibration/ReplayedPair> // dev.kmemo.calibration/ReplayOutcome.hits.<get-hits>|<get-hits>(){}[0]
+    final val lookups // dev.kmemo.calibration/ReplayOutcome.lookups|{}lookups[0]
+        final fun <get-lookups>(): kotlin/Int // dev.kmemo.calibration/ReplayOutcome.lookups.<get-lookups>|<get-lookups>(){}[0]
+    final val refusedBy // dev.kmemo.calibration/ReplayOutcome.refusedBy|{}refusedBy[0]
+        final fun <get-refusedBy>(): kotlin.collections/Map<kotlin/String, kotlin/Int> // dev.kmemo.calibration/ReplayOutcome.refusedBy.<get-refusedBy>|<get-refusedBy>(){}[0]
+    final val repeats // dev.kmemo.calibration/ReplayOutcome.repeats|{}repeats[0]
+        final fun <get-repeats>(): kotlin/Int // dev.kmemo.calibration/ReplayOutcome.repeats.<get-repeats>|<get-repeats>(){}[0]
+    final val threshold // dev.kmemo.calibration/ReplayOutcome.threshold|{}threshold[0]
+        final fun <get-threshold>(): kotlin/Double // dev.kmemo.calibration/ReplayOutcome.threshold.<get-threshold>|<get-threshold>(){}[0]
+
+    final fun toString(): kotlin/String // dev.kmemo.calibration/ReplayOutcome.toString|toString(){}[0]
+    final fun wrongRate(kotlin/Double): kotlin/Double // dev.kmemo.calibration/ReplayOutcome.wrongRate|wrongRate(kotlin.Double){}[0]
+}
+
+final class dev.kmemo.calibration/ReplayedPair { // dev.kmemo.calibration/ReplayedPair|null[0]
+    constructor <init>(kotlin/Int, kotlin/String, kotlin/Int, kotlin/String, kotlin/Double) // dev.kmemo.calibration/ReplayedPair.<init>|<init>(kotlin.Int;kotlin.String;kotlin.Int;kotlin.String;kotlin.Double){}[0]
+
+    final val cached // dev.kmemo.calibration/ReplayedPair.cached|{}cached[0]
+        final fun <get-cached>(): kotlin/String // dev.kmemo.calibration/ReplayedPair.cached.<get-cached>|<get-cached>(){}[0]
+    final val cachedIndex // dev.kmemo.calibration/ReplayedPair.cachedIndex|{}cachedIndex[0]
+        final fun <get-cachedIndex>(): kotlin/Int // dev.kmemo.calibration/ReplayedPair.cachedIndex.<get-cachedIndex>|<get-cachedIndex>(){}[0]
+    final val prompt // dev.kmemo.calibration/ReplayedPair.prompt|{}prompt[0]
+        final fun <get-prompt>(): kotlin/String // dev.kmemo.calibration/ReplayedPair.prompt.<get-prompt>|<get-prompt>(){}[0]
+    final val promptIndex // dev.kmemo.calibration/ReplayedPair.promptIndex|{}promptIndex[0]
+        final fun <get-promptIndex>(): kotlin/Int // dev.kmemo.calibration/ReplayedPair.promptIndex.<get-promptIndex>|<get-promptIndex>(){}[0]
+    final val similarity // dev.kmemo.calibration/ReplayedPair.similarity|{}similarity[0]
+        final fun <get-similarity>(): kotlin/Double // dev.kmemo.calibration/ReplayedPair.similarity.<get-similarity>|<get-similarity>(){}[0]
+
+    final fun labelled(kotlin/Boolean): dev.kmemo.calibration/ScoredPromptPair // dev.kmemo.calibration/ReplayedPair.labelled|labelled(kotlin.Boolean){}[0]
+    final fun toString(): kotlin/String // dev.kmemo.calibration/ReplayedPair.toString|toString(){}[0]
+}
+
+final class dev.kmemo.calibration/ScoredPromptPair { // dev.kmemo.calibration/ScoredPromptPair|null[0]
+    constructor <init>(dev.kmemo.calibration/PromptPair, kotlin/Double) // dev.kmemo.calibration/ScoredPromptPair.<init>|<init>(dev.kmemo.calibration.PromptPair;kotlin.Double){}[0]
+
+    final val pair // dev.kmemo.calibration/ScoredPromptPair.pair|{}pair[0]
+        final fun <get-pair>(): dev.kmemo.calibration/PromptPair // dev.kmemo.calibration/ScoredPromptPair.pair.<get-pair>|<get-pair>(){}[0]
+    final val similarity // dev.kmemo.calibration/ScoredPromptPair.similarity|{}similarity[0]
+        final fun <get-similarity>(): kotlin/Double // dev.kmemo.calibration/ScoredPromptPair.similarity.<get-similarity>|<get-similarity>(){}[0]
+
+    final fun component1(): dev.kmemo.calibration/PromptPair // dev.kmemo.calibration/ScoredPromptPair.component1|component1(){}[0]
+    final fun component2(): kotlin/Double // dev.kmemo.calibration/ScoredPromptPair.component2|component2(){}[0]
+    final fun copy(dev.kmemo.calibration/PromptPair = ..., kotlin/Double = ...): dev.kmemo.calibration/ScoredPromptPair // dev.kmemo.calibration/ScoredPromptPair.copy|copy(dev.kmemo.calibration.PromptPair;kotlin.Double){}[0]
+    final fun equals(kotlin/Any?): kotlin/Boolean // dev.kmemo.calibration/ScoredPromptPair.equals|equals(kotlin.Any?){}[0]
+    final fun hashCode(): kotlin/Int // dev.kmemo.calibration/ScoredPromptPair.hashCode|hashCode(){}[0]
+    final fun toString(): kotlin/String // dev.kmemo.calibration/ScoredPromptPair.toString|toString(){}[0]
 }
 
 final class dev.kmemo.calibration/ThresholdCalibrator { // dev.kmemo.calibration/ThresholdCalibrator|null[0]
@@ -477,6 +623,26 @@ final class dev.kmemo.calibration/ThresholdOutcome { // dev.kmemo.calibration/Th
     final fun toString(): kotlin/String // dev.kmemo.calibration/ThresholdOutcome.toString|toString(){}[0]
 }
 
+final class dev.kmemo.calibration/TrafficReplay { // dev.kmemo.calibration/TrafficReplay|null[0]
+    final val floor // dev.kmemo.calibration/TrafficReplay.floor|{}floor[0]
+        final fun <get-floor>(): kotlin/Double // dev.kmemo.calibration/TrafficReplay.floor.<get-floor>|<get-floor>(){}[0]
+    final val prompts // dev.kmemo.calibration/TrafficReplay.prompts|{}prompts[0]
+        final fun <get-prompts>(): kotlin.collections/List<kotlin/String> // dev.kmemo.calibration/TrafficReplay.prompts.<get-prompts>|<get-prompts>(){}[0]
+    final val repeats // dev.kmemo.calibration/TrafficReplay.repeats|{}repeats[0]
+        final fun <get-repeats>(): kotlin/Int // dev.kmemo.calibration/TrafficReplay.repeats.<get-repeats>|<get-repeats>(){}[0]
+
+    final fun sample(kotlin/Int, kotlin/Int = ...): kotlin.collections/List<dev.kmemo.calibration/ReplayedPair> // dev.kmemo.calibration/TrafficReplay.sample|sample(kotlin.Int;kotlin.Int){}[0]
+    final fun under(dev.kmemo.calibration/CalibratedPolicy): dev.kmemo.calibration/ReplayOutcome // dev.kmemo.calibration/TrafficReplay.under|under(dev.kmemo.calibration.CalibratedPolicy){}[0]
+    final fun under(kotlin/Double, kotlin.collections/List<dev.kmemo.guard/MatchGuard> = ...): dev.kmemo.calibration/ReplayOutcome // dev.kmemo.calibration/TrafficReplay.under|under(kotlin.Double;kotlin.collections.List<dev.kmemo.guard.MatchGuard>){}[0]
+
+    final object Companion { // dev.kmemo.calibration/TrafficReplay.Companion|null[0]
+        final const val DEFAULT_FLOOR // dev.kmemo.calibration/TrafficReplay.Companion.DEFAULT_FLOOR|{}DEFAULT_FLOOR[0]
+            final fun <get-DEFAULT_FLOOR>(): kotlin/Double // dev.kmemo.calibration/TrafficReplay.Companion.DEFAULT_FLOOR.<get-DEFAULT_FLOOR>|<get-DEFAULT_FLOOR>(){}[0]
+
+        final suspend fun of(kotlin.collections/List<kotlin/String>, dev.kmemo/Embedder, kotlin/Double = ...): dev.kmemo.calibration/TrafficReplay // dev.kmemo.calibration/TrafficReplay.Companion.of|of(kotlin.collections.List<kotlin.String>;dev.kmemo.Embedder;kotlin.Double){}[0]
+    }
+}
+
 final class dev.kmemo.guard/AnswerAnchorGuard : dev.kmemo.guard/ResponseAwareGuard { // dev.kmemo.guard/AnswerAnchorGuard|null[0]
     constructor <init>(kotlin.collections/Set<kotlin/String> = ..., kotlin/Int = ...) // dev.kmemo.guard/AnswerAnchorGuard.<init>|<init>(kotlin.collections.Set<kotlin.String>;kotlin.Int){}[0]
 
@@ -496,30 +662,55 @@ final class dev.kmemo.guard/AntonymGuard : dev.kmemo.guard/MatchGuard { // dev.k
 }
 
 final class dev.kmemo.guard/DirectionGuard : dev.kmemo.guard/MatchGuard { // dev.kmemo.guard/DirectionGuard|null[0]
+    constructor <init>() // dev.kmemo.guard/DirectionGuard.<init>|<init>(){}[0]
     constructor <init>(kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ...) // dev.kmemo.guard/DirectionGuard.<init>|<init>(kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>){}[0]
 
     final val name // dev.kmemo.guard/DirectionGuard.name|{}name[0]
         final fun <get-name>(): kotlin/String // dev.kmemo.guard/DirectionGuard.name.<get-name>|<get-name>(){}[0]
 
     final fun evaluate(kotlin/String, kotlin/String): dev.kmemo.guard/GuardVerdict // dev.kmemo.guard/DirectionGuard.evaluate|evaluate(kotlin.String;kotlin.String){}[0]
+
+    final object Companion { // dev.kmemo.guard/DirectionGuard.Companion|null[0]
+        final fun from(dev.kmemo.guard/GuardVocabulary): dev.kmemo.guard/DirectionGuard // dev.kmemo.guard/DirectionGuard.Companion.from|from(dev.kmemo.guard.GuardVocabulary){}[0]
+    }
 }
 
 final class dev.kmemo.guard/EntityGuard : dev.kmemo.guard/MatchGuard { // dev.kmemo.guard/EntityGuard|null[0]
+    constructor <init>() // dev.kmemo.guard/EntityGuard.<init>|<init>(){}[0]
     constructor <init>(kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ...) // dev.kmemo.guard/EntityGuard.<init>|<init>(kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>){}[0]
 
     final val name // dev.kmemo.guard/EntityGuard.name|{}name[0]
         final fun <get-name>(): kotlin/String // dev.kmemo.guard/EntityGuard.name.<get-name>|<get-name>(){}[0]
 
     final fun evaluate(kotlin/String, kotlin/String): dev.kmemo.guard/GuardVerdict // dev.kmemo.guard/EntityGuard.evaluate|evaluate(kotlin.String;kotlin.String){}[0]
+
+    final object Companion { // dev.kmemo.guard/EntityGuard.Companion|null[0]
+        final fun forgiving(dev.kmemo.guard/GuardVocabulary = ...): dev.kmemo.guard/EntityGuard // dev.kmemo.guard/EntityGuard.Companion.forgiving|forgiving(dev.kmemo.guard.GuardVocabulary){}[0]
+        final fun from(dev.kmemo.guard/GuardVocabulary): dev.kmemo.guard/EntityGuard // dev.kmemo.guard/EntityGuard.Companion.from|from(dev.kmemo.guard.GuardVocabulary){}[0]
+    }
 }
 
 final class dev.kmemo.guard/GuardVocabulary { // dev.kmemo.guard/GuardVocabulary|null[0]
-    constructor <init>(kotlin.collections/Set<kotlin/String>, kotlin.collections/Set<kotlin/String>, kotlin.collections/Set<kotlin/String>, kotlin.collections/Set<kotlin/String>, kotlin.collections/Set<kotlin/Pair<kotlin/String, kotlin/String>>, kotlin.collections/Set<kotlin/String>, kotlin.collections/Set<kotlin/String>, kotlin.collections/Set<kotlin/String>, kotlin.collections/Map<kotlin/String, dev.kmemo.guard/MeasurementUnit>, kotlin.collections/Set<kotlin/String> = ...) // dev.kmemo.guard/GuardVocabulary.<init>|<init>(kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.Pair<kotlin.String,kotlin.String>>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Map<kotlin.String,dev.kmemo.guard.MeasurementUnit>;kotlin.collections.Set<kotlin.String>){}[0]
+    constructor <init>(kotlin.collections/Set<kotlin/String>, kotlin.collections/Set<kotlin/String>, kotlin.collections/Set<kotlin/String>, kotlin.collections/Set<kotlin/String>, kotlin.collections/Set<kotlin/Pair<kotlin/String, kotlin/String>>, kotlin.collections/Set<kotlin/String>, kotlin.collections/Set<kotlin/String>, kotlin.collections/Set<kotlin/String>, kotlin.collections/Map<kotlin/String, dev.kmemo.guard/MeasurementUnit>, kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin.collections/Set<kotlin/String>> = ..., kotlin/Boolean = ...) // dev.kmemo.guard/GuardVocabulary.<init>|<init>(kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.Pair<kotlin.String,kotlin.String>>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Map<kotlin.String,dev.kmemo.guard.MeasurementUnit>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.collections.Set<kotlin.String>>;kotlin.Boolean){}[0]
 
+    final val abbreviations // dev.kmemo.guard/GuardVocabulary.abbreviations|{}abbreviations[0]
+        final fun <get-abbreviations>(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.abbreviations.<get-abbreviations>|<get-abbreviations>(){}[0]
     final val antonyms // dev.kmemo.guard/GuardVocabulary.antonyms|{}antonyms[0]
         final fun <get-antonyms>(): kotlin.collections/Set<kotlin/Pair<kotlin/String, kotlin/String>> // dev.kmemo.guard/GuardVocabulary.antonyms.<get-antonyms>|<get-antonyms>(){}[0]
+    final val capitalizesNouns // dev.kmemo.guard/GuardVocabulary.capitalizesNouns|{}capitalizesNouns[0]
+        final fun <get-capitalizesNouns>(): kotlin/Boolean // dev.kmemo.guard/GuardVocabulary.capitalizesNouns.<get-capitalizesNouns>|<get-capitalizesNouns>(){}[0]
+    final val comparators // dev.kmemo.guard/GuardVocabulary.comparators|{}comparators[0]
+        final fun <get-comparators>(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.comparators.<get-comparators>|<get-comparators>(){}[0]
+    final val coordinators // dev.kmemo.guard/GuardVocabulary.coordinators|{}coordinators[0]
+        final fun <get-coordinators>(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.coordinators.<get-coordinators>|<get-coordinators>(){}[0]
     final val directionalCues // dev.kmemo.guard/GuardVocabulary.directionalCues|{}directionalCues[0]
         final fun <get-directionalCues>(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.directionalCues.<get-directionalCues>|<get-directionalCues>(){}[0]
+    final val framingMarkers // dev.kmemo.guard/GuardVocabulary.framingMarkers|{}framingMarkers[0]
+        final fun <get-framingMarkers>(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.framingMarkers.<get-framingMarkers>|<get-framingMarkers>(){}[0]
+    final val interchangeable // dev.kmemo.guard/GuardVocabulary.interchangeable|{}interchangeable[0]
+        final fun <get-interchangeable>(): kotlin.collections/Set<kotlin.collections/Set<kotlin/String>> // dev.kmemo.guard/GuardVocabulary.interchangeable.<get-interchangeable>|<get-interchangeable>(){}[0]
+    final val nameSuffixes // dev.kmemo.guard/GuardVocabulary.nameSuffixes|{}nameSuffixes[0]
+        final fun <get-nameSuffixes>(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.nameSuffixes.<get-nameSuffixes>|<get-nameSuffixes>(){}[0]
     final val negationMarkers // dev.kmemo.guard/GuardVocabulary.negationMarkers|{}negationMarkers[0]
         final fun <get-negationMarkers>(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.negationMarkers.<get-negationMarkers>|<get-negationMarkers>(){}[0]
     final val nonEntityCapitals // dev.kmemo.guard/GuardVocabulary.nonEntityCapitals|{}nonEntityCapitals[0]
@@ -539,6 +730,13 @@ final class dev.kmemo.guard/GuardVocabulary { // dev.kmemo.guard/GuardVocabulary
 
     final fun component1(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.component1|component1(){}[0]
     final fun component10(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.component10|component10(){}[0]
+    final fun component11(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.component11|component11(){}[0]
+    final fun component12(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.component12|component12(){}[0]
+    final fun component13(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.component13|component13(){}[0]
+    final fun component14(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.component14|component14(){}[0]
+    final fun component15(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.component15|component15(){}[0]
+    final fun component16(): kotlin.collections/Set<kotlin.collections/Set<kotlin/String>> // dev.kmemo.guard/GuardVocabulary.component16|component16(){}[0]
+    final fun component17(): kotlin/Boolean // dev.kmemo.guard/GuardVocabulary.component17|component17(){}[0]
     final fun component2(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.component2|component2(){}[0]
     final fun component3(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.component3|component3(){}[0]
     final fun component4(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.component4|component4(){}[0]
@@ -547,7 +745,7 @@ final class dev.kmemo.guard/GuardVocabulary { // dev.kmemo.guard/GuardVocabulary
     final fun component7(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.component7|component7(){}[0]
     final fun component8(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/GuardVocabulary.component8|component8(){}[0]
     final fun component9(): kotlin.collections/Map<kotlin/String, dev.kmemo.guard/MeasurementUnit> // dev.kmemo.guard/GuardVocabulary.component9|component9(){}[0]
-    final fun copy(kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/Pair<kotlin/String, kotlin/String>> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, dev.kmemo.guard/MeasurementUnit> = ..., kotlin.collections/Set<kotlin/String> = ...): dev.kmemo.guard/GuardVocabulary // dev.kmemo.guard/GuardVocabulary.copy|copy(kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.Pair<kotlin.String,kotlin.String>>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Map<kotlin.String,dev.kmemo.guard.MeasurementUnit>;kotlin.collections.Set<kotlin.String>){}[0]
+    final fun copy(kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/Pair<kotlin/String, kotlin/String>> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, dev.kmemo.guard/MeasurementUnit> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin.collections/Set<kotlin/String>> = ..., kotlin/Boolean = ...): dev.kmemo.guard/GuardVocabulary // dev.kmemo.guard/GuardVocabulary.copy|copy(kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.Pair<kotlin.String,kotlin.String>>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Map<kotlin.String,dev.kmemo.guard.MeasurementUnit>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.collections.Set<kotlin.String>>;kotlin.Boolean){}[0]
     final fun equals(kotlin/Any?): kotlin/Boolean // dev.kmemo.guard/GuardVocabulary.equals|equals(kotlin.Any?){}[0]
     final fun hashCode(): kotlin/Int // dev.kmemo.guard/GuardVocabulary.hashCode|hashCode(){}[0]
     final fun toString(): kotlin/String // dev.kmemo.guard/GuardVocabulary.toString|toString(){}[0]
@@ -632,12 +830,17 @@ final class dev.kmemo.guard/ScopeGuard : dev.kmemo.guard/MatchGuard { // dev.kme
 }
 
 final class dev.kmemo.guard/SubSpanGuard : dev.kmemo.guard/MatchGuard { // dev.kmemo.guard/SubSpanGuard|null[0]
+    constructor <init>() // dev.kmemo.guard/SubSpanGuard.<init>|<init>(){}[0]
     constructor <init>(kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ...) // dev.kmemo.guard/SubSpanGuard.<init>|<init>(kotlin.collections.Set<kotlin.String>;kotlin.collections.Set<kotlin.String>){}[0]
 
     final val name // dev.kmemo.guard/SubSpanGuard.name|{}name[0]
         final fun <get-name>(): kotlin/String // dev.kmemo.guard/SubSpanGuard.name.<get-name>|<get-name>(){}[0]
 
     final fun evaluate(kotlin/String, kotlin/String): dev.kmemo.guard/GuardVerdict // dev.kmemo.guard/SubSpanGuard.evaluate|evaluate(kotlin.String;kotlin.String){}[0]
+
+    final object Companion { // dev.kmemo.guard/SubSpanGuard.Companion|null[0]
+        final fun from(dev.kmemo.guard/GuardVocabulary): dev.kmemo.guard/SubSpanGuard // dev.kmemo.guard/SubSpanGuard.Companion.from|from(dev.kmemo.guard.GuardVocabulary){}[0]
+    }
 }
 
 final class dev.kmemo.guard/SubstitutionGuard : dev.kmemo.guard/MatchGuard { // dev.kmemo.guard/SubstitutionGuard|null[0]
@@ -657,6 +860,7 @@ final class dev.kmemo.guard/SubstitutionGuard : dev.kmemo.guard/MatchGuard { // 
         final const val SHORT_QUESTION_MIN_TOKENS // dev.kmemo.guard/SubstitutionGuard.Companion.SHORT_QUESTION_MIN_TOKENS|{}SHORT_QUESTION_MIN_TOKENS[0]
             final fun <get-SHORT_QUESTION_MIN_TOKENS>(): kotlin/Int // dev.kmemo.guard/SubstitutionGuard.Companion.SHORT_QUESTION_MIN_TOKENS.<get-SHORT_QUESTION_MIN_TOKENS>|<get-SHORT_QUESTION_MIN_TOKENS>(){}[0]
 
+        final fun from(dev.kmemo.guard/GuardVocabulary, kotlin/Int = ..., kotlin/Int? = ..., kotlin/Int? = ...): dev.kmemo.guard/SubstitutionGuard // dev.kmemo.guard/SubstitutionGuard.Companion.from|from(dev.kmemo.guard.GuardVocabulary;kotlin.Int;kotlin.Int?;kotlin.Int?){}[0]
         final fun withHeadFloor(kotlin/Int = ..., kotlin/Int = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin.collections/Map<kotlin/String, dev.kmemo.guard/MeasurementUnit> = ..., kotlin/Int? = ...): dev.kmemo.guard/SubstitutionGuard // dev.kmemo.guard/SubstitutionGuard.Companion.withHeadFloor|withHeadFloor(kotlin.Int;kotlin.Int;kotlin.collections.Set<kotlin.String>;kotlin.collections.Map<kotlin.String,dev.kmemo.guard.MeasurementUnit>;kotlin.Int?){}[0]
     }
 }
@@ -1022,7 +1226,7 @@ final class dev.kmemo/SemanticCache { // dev.kmemo/SemanticCache|null[0]
     final fun stats(): dev.kmemo/CacheStats // dev.kmemo/SemanticCache.stats|stats(){}[0]
     final suspend fun <#A1: kotlin/Any?> getOrPut(kotlin/String, dev.kmemo/ResponseCodec<#A1>, kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.coroutines/SuspendFunction1<kotlin/String, #A1>): #A1 // dev.kmemo/SemanticCache.getOrPut|getOrPut(kotlin.String;dev.kmemo.ResponseCodec<0:0>;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.coroutines.SuspendFunction1<kotlin.String,0:0>){0§<kotlin.Any?>}[0]
     final suspend fun clear(kotlin/String? = ...) // dev.kmemo/SemanticCache.clear|clear(kotlin.String?){}[0]
-    final suspend fun explain(kotlin/String, kotlin/String = ...): dev.kmemo/CacheExplanation // dev.kmemo/SemanticCache.explain|explain(kotlin.String;kotlin.String){}[0]
+    final suspend fun explain(kotlin/String, kotlin/String = ..., kotlin.collections/List<kotlin/String> = ...): dev.kmemo/CacheExplanation // dev.kmemo/SemanticCache.explain|explain(kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
     final suspend fun get(kotlin/String, kotlin/String = ..., kotlin.collections/List<kotlin/String> = ...): kotlin/String? // dev.kmemo/SemanticCache.get|get(kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
     final suspend fun getOrPut(kotlin/String, kotlin.collections/List<kotlin/String>, kotlin.collections/Set<kotlin/String> = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.coroutines/SuspendFunction1<kotlin/String, kotlin/String>): kotlin/String // dev.kmemo/SemanticCache.getOrPut|getOrPut(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.coroutines.SuspendFunction1<kotlin.String,kotlin.String>){}[0]
     final suspend fun getOrPut(kotlin/String, kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.coroutines/SuspendFunction1<kotlin/String, kotlin/String>): kotlin/String // dev.kmemo/SemanticCache.getOrPut|getOrPut(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.coroutines.SuspendFunction1<kotlin.String,kotlin.String>){}[0]
@@ -1128,6 +1332,7 @@ final class dev.kmemo/SemanticCacheBuilder { // dev.kmemo/SemanticCacheBuilder|n
         final fun <set-writeBehindScope>(kotlinx.coroutines/CoroutineScope?) // dev.kmemo/SemanticCacheBuilder.writeBehindScope.<set-writeBehindScope>|<set-writeBehindScope>(kotlinx.coroutines.CoroutineScope?){}[0]
 
     final fun build(): dev.kmemo/SemanticCache // dev.kmemo/SemanticCacheBuilder.build|build(){}[0]
+    final fun use(dev.kmemo.calibration/CalibratedPolicy) // dev.kmemo/SemanticCacheBuilder.use|use(dev.kmemo.calibration.CalibratedPolicy){}[0]
 }
 
 final class dev.kmemo/ShadowDecision { // dev.kmemo/ShadowDecision|null[0]
@@ -1167,6 +1372,7 @@ final class dev.kmemo/TenantedCache { // dev.kmemo/TenantedCache|null[0]
     final suspend fun <#A1: kotlin/Any?> getOrPut(kotlin/String, dev.kmemo/ResponseCodec<#A1>, kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.coroutines/SuspendFunction1<kotlin/String, #A1>): #A1 // dev.kmemo/TenantedCache.getOrPut|getOrPut(kotlin.String;dev.kmemo.ResponseCodec<0:0>;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.coroutines.SuspendFunction1<kotlin.String,0:0>){0§<kotlin.Any?>}[0]
     final suspend fun clear(kotlin/String = ...) // dev.kmemo/TenantedCache.clear|clear(kotlin.String){}[0]
     final suspend fun explain(kotlin/String, kotlin/String = ...): dev.kmemo/CacheExplanation // dev.kmemo/TenantedCache.explain|explain(kotlin.String;kotlin.String){}[0]
+    final suspend fun explain(kotlin/String, kotlin/String = ..., kotlin.collections/List<kotlin/String> = ...): dev.kmemo/CacheExplanation // dev.kmemo/TenantedCache.explain|explain(kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
     final suspend fun get(kotlin/String, kotlin/String = ..., kotlin.collections/List<kotlin/String> = ...): kotlin/String? // dev.kmemo/TenantedCache.get|get(kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
     final suspend fun getOrPut(kotlin/String, kotlin.collections/List<kotlin/String>, kotlin.collections/Set<kotlin/String> = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.coroutines/SuspendFunction1<kotlin/String, kotlin/String>): kotlin/String // dev.kmemo/TenantedCache.getOrPut|getOrPut(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.coroutines.SuspendFunction1<kotlin.String,kotlin.String>){}[0]
     final suspend fun getOrPut(kotlin/String, kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.coroutines/SuspendFunction1<kotlin/String, kotlin/String>): kotlin/String // dev.kmemo/TenantedCache.getOrPut|getOrPut(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.coroutines.SuspendFunction1<kotlin.String,kotlin.String>){}[0]
@@ -1237,6 +1443,8 @@ final object dev.kmemo.guard/MatchGuards { // dev.kmemo.guard/MatchGuards|null[0
     final fun none(): kotlin.collections/List<dev.kmemo.guard/MatchGuard> // dev.kmemo.guard/MatchGuards.none|none(){}[0]
     final fun prose(): kotlin.collections/List<dev.kmemo.guard/MatchGuard> // dev.kmemo.guard/MatchGuards.prose|prose(){}[0]
     final fun prose(dev.kmemo.guard/GuardVocabulary): kotlin.collections/List<dev.kmemo.guard/MatchGuard> // dev.kmemo.guard/MatchGuards.prose|prose(dev.kmemo.guard.GuardVocabulary){}[0]
+    final fun publicQuestions(): kotlin.collections/List<dev.kmemo.guard/MatchGuard> // dev.kmemo.guard/MatchGuards.publicQuestions|publicQuestions(){}[0]
+    final fun publicQuestions(dev.kmemo.guard/GuardVocabulary): kotlin.collections/List<dev.kmemo.guard/MatchGuard> // dev.kmemo.guard/MatchGuards.publicQuestions|publicQuestions(dev.kmemo.guard.GuardVocabulary){}[0]
     final fun responseAware(): kotlin.collections/List<dev.kmemo.guard/MatchGuard> // dev.kmemo.guard/MatchGuards.responseAware|responseAware(){}[0]
     final fun responseAware(dev.kmemo.guard/GuardVocabulary): kotlin.collections/List<dev.kmemo.guard/MatchGuard> // dev.kmemo.guard/MatchGuards.responseAware|responseAware(dev.kmemo.guard.GuardVocabulary){}[0]
     final fun shortQuestions(): kotlin.collections/List<dev.kmemo.guard/MatchGuard> // dev.kmemo.guard/MatchGuards.shortQuestions|shortQuestions(){}[0]
@@ -1245,6 +1453,7 @@ final object dev.kmemo.guard/MatchGuards { // dev.kmemo.guard/MatchGuards|null[0
     final fun standard(dev.kmemo.guard/GuardVocabulary): kotlin.collections/List<dev.kmemo.guard/MatchGuard> // dev.kmemo.guard/MatchGuards.standard|standard(dev.kmemo.guard.GuardVocabulary){}[0]
     final fun standard(kotlin/String): kotlin.collections/List<dev.kmemo.guard/MatchGuard> // dev.kmemo.guard/MatchGuards.standard|standard(kotlin.String){}[0]
     final fun strict(): kotlin.collections/List<dev.kmemo.guard/MatchGuard> // dev.kmemo.guard/MatchGuards.strict|strict(){}[0]
+    final fun strict(dev.kmemo.guard/GuardVocabulary): kotlin.collections/List<dev.kmemo.guard/MatchGuard> // dev.kmemo.guard/MatchGuards.strict|strict(dev.kmemo.guard.GuardVocabulary){}[0]
 }
 
 final object dev.kmemo.guard/Vocabularies { // dev.kmemo.guard/Vocabularies|null[0]
@@ -1263,10 +1472,22 @@ final object dev.kmemo.guard/Vocabularies { // dev.kmemo.guard/Vocabularies|null
 }
 
 final object dev.kmemo.guard/Vocabulary { // dev.kmemo.guard/Vocabulary|null[0]
+    final val ABBREVIATIONS // dev.kmemo.guard/Vocabulary.ABBREVIATIONS|{}ABBREVIATIONS[0]
+        final fun <get-ABBREVIATIONS>(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/Vocabulary.ABBREVIATIONS.<get-ABBREVIATIONS>|<get-ABBREVIATIONS>(){}[0]
     final val ANTONYMS // dev.kmemo.guard/Vocabulary.ANTONYMS|{}ANTONYMS[0]
         final fun <get-ANTONYMS>(): kotlin.collections/Set<kotlin/Pair<kotlin/String, kotlin/String>> // dev.kmemo.guard/Vocabulary.ANTONYMS.<get-ANTONYMS>|<get-ANTONYMS>(){}[0]
+    final val COMPARATORS // dev.kmemo.guard/Vocabulary.COMPARATORS|{}COMPARATORS[0]
+        final fun <get-COMPARATORS>(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/Vocabulary.COMPARATORS.<get-COMPARATORS>|<get-COMPARATORS>(){}[0]
+    final val COORDINATORS // dev.kmemo.guard/Vocabulary.COORDINATORS|{}COORDINATORS[0]
+        final fun <get-COORDINATORS>(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/Vocabulary.COORDINATORS.<get-COORDINATORS>|<get-COORDINATORS>(){}[0]
     final val DIRECTIONAL_CUES // dev.kmemo.guard/Vocabulary.DIRECTIONAL_CUES|{}DIRECTIONAL_CUES[0]
         final fun <get-DIRECTIONAL_CUES>(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/Vocabulary.DIRECTIONAL_CUES.<get-DIRECTIONAL_CUES>|<get-DIRECTIONAL_CUES>(){}[0]
+    final val FRAMING_MARKERS // dev.kmemo.guard/Vocabulary.FRAMING_MARKERS|{}FRAMING_MARKERS[0]
+        final fun <get-FRAMING_MARKERS>(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/Vocabulary.FRAMING_MARKERS.<get-FRAMING_MARKERS>|<get-FRAMING_MARKERS>(){}[0]
+    final val INTERCHANGEABLE // dev.kmemo.guard/Vocabulary.INTERCHANGEABLE|{}INTERCHANGEABLE[0]
+        final fun <get-INTERCHANGEABLE>(): kotlin.collections/Set<kotlin.collections/Set<kotlin/String>> // dev.kmemo.guard/Vocabulary.INTERCHANGEABLE.<get-INTERCHANGEABLE>|<get-INTERCHANGEABLE>(){}[0]
+    final val NAME_SUFFIXES // dev.kmemo.guard/Vocabulary.NAME_SUFFIXES|{}NAME_SUFFIXES[0]
+        final fun <get-NAME_SUFFIXES>(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/Vocabulary.NAME_SUFFIXES.<get-NAME_SUFFIXES>|<get-NAME_SUFFIXES>(){}[0]
     final val NEGATION_MARKERS // dev.kmemo.guard/Vocabulary.NEGATION_MARKERS|{}NEGATION_MARKERS[0]
         final fun <get-NEGATION_MARKERS>(): kotlin.collections/Set<kotlin/String> // dev.kmemo.guard/Vocabulary.NEGATION_MARKERS.<get-NEGATION_MARKERS>|<get-NEGATION_MARKERS>(){}[0]
     final val NON_ENTITY_CAPITALS // dev.kmemo.guard/Vocabulary.NON_ENTITY_CAPITALS|{}NON_ENTITY_CAPITALS[0]

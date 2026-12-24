@@ -1,8 +1,8 @@
 # The corpus: kmemo's defended asset
 
-kmemo's central claim is that its guards reject near-misses a similarity threshold cannot, without
-rejecting genuine paraphrases. That claim is only as trustworthy as the data behind it. That data is three
-labelled corpora of prompt pairs, and this document is the process that keeps them honest.
+kmemo publishes how often its guards refuse a wrong answer and how often they refuse a right one. Those
+numbers are only as trustworthy as the data behind them: five labelled corpora of prompt pairs, and the
+rules below that keep them honest.
 
 ## The five splits, and the three standings
 
@@ -97,8 +97,7 @@ say exactly that, and until `2.1.0` there was no answer.
 The external split is the answer. It is **PAWS** (Paraphrase Adversaries from Word Scrambling), Wiki
 `labeled_final`, **test** split. Google Research, 2019, 8,000 pairs of which 4,464 are near misses.
 PAWS exists to measure whether a model can tell a paraphrase from a near-paraphrase when word overlap
-is deliberately high, which is the one case a similarity threshold cannot separate and the case every
-guard here was built for. It predates kmemo by four years and was assembled by people who had never
+is deliberately high, which is the case every guard here was built for. It predates kmemo by four years and was assembled by people who had never
 heard of it.
 
 **It is fetched, never vendored.** `tools/external-corpus/fetch.py` downloads it from a pinned dataset
@@ -113,8 +112,8 @@ stopped running is not a floor.
 the blind internal splits. Two things are true about that gap and both belong next to it:
 
 1. **A corpus built by an adversary to defeat lexical overlap is harder than one written from realistic
-   traffic.** That is what PAWS is for, and a lower score against it is the expected result rather than
-   a surprise.
+   traffic.** That is what PAWS is for, and a lower score against it is the expected result. A tuned
+   similarity threshold scores higher on it than the guards do, and low as well.
 2. **The register does not match.** PAWS pairs are declarative Wikipedia sentences; the guards read
    prompts, usually questions, usually typed quickly. It shows in the breakdown: `substitution` alone
    rejects 498 paraphrases here against 2 on the validation split, because a rearranged encyclopaedia
@@ -156,6 +155,33 @@ weaker than PAWS and stronger than anything written here, and it is stated rathe
 the disagreement near a twentieth of the pairs. That caps any score taken here in both directions, which
 is a reason to read a change in the number rather than the number itself.
 
+## The three translated splits
+
+`paws-x-de`, `paws-x-es` and `paws-x-fr` are the test split of PAWS-X, about two thousand PAWS pairs per
+language translated by people and published by Google Research in 2019. They are `blind`, they are fetched by
+[`tools/language-corpus`](../tools/language-corpus), and they grade the vocabulary packs. They carry the
+limits of `external`: encyclopaedia sentences built by moving words around. They have no floor, because no
+pack has been tuned enough to defend.
+
+The German rule for capitalized nouns was chosen by comparing two versions of it on the counts from
+`paws-x-de`. No pair was read, and the split is still out of sample for the words in the pack. For the rule
+itself, take the figure as the better of two tries.
+
+## The two streams, and why pairs were not enough
+
+A split says how a guard judges a pair. It cannot say how often a caller gets a wrong answer, which depends
+on how often two such prompts meet. `search` and `arena` are ten thousand prompts each, in order, with the
+class of prompts one answer serves, and [their README](../tools/stream-corpus/README.md) records the source,
+the pinned revision and the labels.
+
+They are populations a cache would retrieve rather than pairs somebody chose. Every pair judged in them is a
+prompt beside its nearest earlier one, at a cosine of 0.85 or above under `BAAI/bge-small-en-v1.5`, and both
+the model revision and the floor are in the header of `stream-neighbours.txt`.
+
+They are read under the same rule as a blind split: no guard is tuned against them and no failure from them
+is read while a guard is being changed. They have no floor in CI. Their labels came from a language model or
+from how the dataset was built, and a floor on labels nobody checked would defend the labels.
+
 ## What a report may print
 
 The rule against reading a blind split's failures is usually broken by a report rather than by a person.
@@ -192,10 +218,11 @@ named for what passing it costs rather than for what it shows.
 - `GuardSpecTest` holds the published specification to the shipped guards: a rule that changes without
   `spec/guards/vectors.json` being regenerated fails the build, and regenerating it is a diff somebody
   approves rather than a number that moved.
-- `PublishedFiguresTest` holds the prose to the measurements. Every figure it can render is checked
-  against the exact line `README.md` and `docs/MEASUREMENTS.md` must carry, so a rate that moves fails
-  the build until the sentence around it is edited. `tools/figures/check.py` re-runs that half with no
-  Gradle involved.
+- `VerdictExportTest` writes every verdict on every split and `python/tests/test_against_kotlin.py` compares
+  them with the Python package's, one by one.
+- Every test that measures a published number hands the exact lines to `PublishedFigures`, which fails
+  when `README.md` or `docs/MEASUREMENTS.md` says something else. `tools/figures/check.py` repeats that
+  comparison with no Gradle involved, and lists the figures the last build could not measure.
 
 The floors sit just under the current measurement. Their job is to fail when a number moves **down**,
 not to assert the number is good. A change that only helps the tuned set cannot pass unnoticed. The

@@ -39,6 +39,7 @@ internal object Journal {
     private const val REMOVE = 'R'
     private const val CLEAR = 'C'
     private const val TAG = 'T'
+    private const val KINDS = "$PUT$REMOVE$CLEAR$TAG"
 
     /**
      * Base 36 for the float bits: shorter than decimal, exact either way.
@@ -82,21 +83,33 @@ internal object Journal {
     }
 
     /**
+     * Whether [text] can be a journal, whole or torn anywhere: a kind character and the length of the
+     * first field. Rewriting what [decode] could not read is only right for a file this store wrote.
+     */
+    fun canBeJournal(text: String): Boolean =
+        text.isEmpty() || text[0] in KINDS && (text.length == 1 || text[1] in '0'..'9')
+
+    /** What a journal held. [torn] is true when its tail did not parse and was left out. */
+    class Replay(val records: List<Record>, val torn: Boolean)
+
+    /**
      * Every record the text holds, stopping at the first one that does not parse.
      *
      * Stopping rather than throwing. A journal whose tail was truncated by a process that died
      * mid-append is the ordinary case rather than a corruption: the records before the tear are intact
      * and describe a cache that was real. Refusing to open the store would turn one lost write into a
      * lost cache.
+     *
+     * The caller has to rewrite a torn journal before it appends to it. The torn record claims more
+     * characters than it has, so anything written behind it would be read as the rest of it.
      */
-    fun decode(text: String): List<Record> {
+    fun decode(text: String): Replay {
         val records = ArrayList<Record>()
         val reader = Reader(text)
         while (reader.hasMore()) {
-            val record = runCatching { reader.record() }.getOrNull() ?: break
-            records += record
+            records += runCatching { reader.record() }.getOrNull() ?: return Replay(records, torn = true)
         }
-        return records
+        return Replay(records, torn = false)
     }
 
     private fun StringBuilder.field(value: String) {

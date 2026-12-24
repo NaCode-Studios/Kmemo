@@ -41,10 +41,13 @@ class GuardSpecTest {
     }
 
     @Test
-    fun `the committed vocabulary still describes the shipped pack`() {
-        val generated = vocabularyJson(GuardVocabulary.ENGLISH)
-        val committed = File(SPEC_DIR, "vocabulary/en.json")
-        assertMatches(committed, generated)
+    fun `the committed vocabularies still describe the shipped packs`() {
+        for ((language, name) in LANGUAGES) {
+            val generated = vocabularyJson(language, name, Vocabularies.forLanguage(language))
+            assertMatches(File(SPEC_DIR, "vocabulary/$language.json"), generated)
+            // A wheel can only carry what is inside its own folder.
+            assertMatches(File("../python/src/kmemo/vocabulary/$language.json"), generated)
+        }
     }
 
     /**
@@ -163,10 +166,11 @@ class GuardSpecTest {
         return PRETTY.encodeToString(JsonObject.serializer(), document) + "\n"
     }
 
-    private fun vocabularyJson(vocabulary: GuardVocabulary): String {
+    private fun vocabularyJson(language: String, name: String, vocabulary: GuardVocabulary): String {
         val document = buildJsonObject {
-            put("about", ABOUT_VOCABULARY)
-            put("language", "en")
+            put("about", "The $name $ABOUT_VOCABULARY")
+            put("language", language)
+            put("capitalizesNouns", vocabulary.capitalizesNouns)
             putJsonArray("stopwords") { vocabulary.stopwords.sorted().forEach { add(it) } }
             putJsonArray("sentenceOpeners") { vocabulary.sentenceOpeners.sorted().forEach { add(it) } }
             putJsonArray("nonEntityCapitals") { vocabulary.nonEntityCapitals.sorted().forEach { add(it) } }
@@ -175,6 +179,17 @@ class GuardSpecTest {
             putJsonArray("scopeMarkers") { vocabulary.scopeMarkers.sorted().forEach { add(it) } }
             putJsonArray("directionalCues") { vocabulary.directionalCues.sorted().forEach { add(it) } }
             putJsonArray("qualifierOpeners") { vocabulary.qualifierOpeners.sorted().forEach { add(it) } }
+            putJsonArray("abbreviations") { vocabulary.abbreviations.sorted().forEach { add(it) } }
+            putJsonArray("coordinators") { vocabulary.coordinators.sorted().forEach { add(it) } }
+            putJsonArray("comparators") { vocabulary.comparators.sorted().forEach { add(it) } }
+            putJsonArray("framingMarkers") { vocabulary.framingMarkers.sorted().forEach { add(it) } }
+            putJsonArray("nameSuffixes") { vocabulary.nameSuffixes.sorted().forEach { add(it) } }
+            putJsonArray("interchangeable") {
+                vocabulary.interchangeable
+                    .map { it.sorted() }
+                    .sortedBy { it.joinToString(" ") }
+                    .forEach { group -> addJsonArray { group.forEach { add(it) } } }
+            }
             putJsonArray("antonyms") {
                 vocabulary.antonyms
                     .map { listOf(it.first, it.second).sorted() }
@@ -206,10 +221,14 @@ class GuardSpecTest {
                 "miss and is never compared. Every pair appears in both directions, because either " +
                 "prompt could be the one already cached when the other arrives."
 
+        private val LANGUAGES = mapOf(
+            "en" to "English", "it" to "Italian", "es" to "Spanish", "de" to "German", "fr" to "French",
+        )
+
         private const val ABOUT_VOCABULARY =
-            "The English marker sets the guards in spec/guards/SPEC.md read from. They are data, not " +
-                "rules: an implementation that supplies its own markers for another language is " +
-                "still conformant, and the vectors are stated against this pack so that two " +
+            "marker sets the guards in spec/guards/SPEC.md read from. They are data, not " +
+                "rules: an implementation that supplies its own markers is " +
+                "still conformant, and the vectors are stated against the English pack so that two " +
                 "implementations reading the same data must reach the same verdicts."
 
         /**
@@ -264,6 +283,17 @@ class GuardSpecTest {
             "How do I merge two hashes in Ruby?" to "How do I combine two hashes into one in Ruby?",
             "how do i organise my imports" to "how do i organize my imports",
             "how do i raed a csv in pandas" to "how do i read a csv in pandas",
+            // substitution: generic words people exchange, and the same slot holding a real swap
+            "which is the largest city in northern europe" to "which is the biggest city in northern europe",
+            "what is the impact of caffeine on deep sleep" to "what is the effect of caffeine on deep sleep",
+            "what is the effect of caffeine on deep sleep" to "what is the effect of alcohol on deep sleep",
+            // entity: the name in another case or form, and the pairs one ending must not merge
+            "Should I learn Python or Java first?" to "should i learn python or Java before Kotlin?",
+            "Is the Indian economy growing" to "Is the economy of India growing in Asia",
+            "What is the capital of Niger" to "What is the capital of Nigeria",
+            "How big is the Gambia" to "How big is the Zambia",
+            // entity: a swap where the opening word hides one of the two names
+            "London is further north than Paris in winter" to "Paris is further north than London in winter",
             // scope: format and depth, superset, one-sided
             "Write a haiku about the ocean" to "Write a sonnet about the ocean",
             "Give me an overview and an example of a Python decorator" to

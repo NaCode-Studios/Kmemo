@@ -30,7 +30,10 @@ import sys
 
 import requests
 
-SOURCE = "https://rajpurkar.github.io/SQuAD-explorer/dataset/dev-v1.1.json"
+# Pinned to a commit, and the bytes are checked against the hash the published figures were measured on.
+REVISION = "240e165ab706d95bd4323653bb92421f446208cf"
+SOURCE = f"https://raw.githubusercontent.com/rajpurkar/SQuAD-explorer/{REVISION}/dataset/dev-v1.1.json"
+SOURCE_SHA256 = "95aa6a52d5d6a735563366753ca50492a658031da74f301ac5238b03966972c9"
 OUT = pathlib.Path(__file__).resolve().parents[2] / "build" / "rag-corpus" / "squad-dev.json"
 
 # Enough paragraphs for retrieval to be a real choice and few enough that the example runs in seconds.
@@ -43,7 +46,11 @@ def main() -> int:
     response = requests.get(SOURCE, timeout=120)
     response.raise_for_status()
     raw = response.content
-    print(f"  {len(raw):,} bytes, sha256 {hashlib.sha256(raw).hexdigest()}")
+    digest = hashlib.sha256(raw).hexdigest()
+    print(f"  {len(raw):,} bytes, sha256 {digest}")
+    if digest != SOURCE_SHA256:
+        print(f"  ERROR: expected {SOURCE_SHA256}", file=sys.stderr)
+        return 1
 
     payload = json.loads(raw)
     documents: list[dict[str, str]] = []

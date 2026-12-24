@@ -1,5 +1,6 @@
 package dev.kmemo.guard
 
+import dev.kmemo.figures.PublishedFigures
 import dev.kmemo.fixtures.Corpus
 import dev.kmemo.fixtures.CorpusPair
 import dev.kmemo.fixtures.ExternalCorpus
@@ -57,6 +58,30 @@ import kotlin.test.assertTrue
  * the boundary M34 drew stops being a sentence somebody will try to disprove by accident.
  */
 class StructureReadingTest {
+
+    /** The negative result, as a table. */
+    @Test
+    fun `publish the comparison`() {
+        val corpus = QqpCorpus.corpus()
+            ?: return PublishedFigures.skipped("structure.reading", "tools/qqp-corpus/fetch.py has not run")
+        fun row(label: String, chain: List<MatchGuard>): String {
+            val kept = corpus.paraphrases.count { !rejects(chain, it) }
+            return String.format(
+                Locale.ROOT, "| %s | %,d of %,d | %,d of %,d (%.0f%%) |", label,
+                corpus.nearMisses.count { rejects(chain, it) }, corpus.nearMisses.size,
+                kept, corpus.paraphrases.size, 100.0 * kept / corpus.paraphrases.size,
+            )
+        }
+        PublishedFigures.check(
+            id = "structure.reading",
+            command = "./gradlew :kmemo-core:jvmTest --tests '*StructureReadingTest*'",
+            claims = listOf(
+                row("the lexical chain", MatchGuards.standard()),
+                row("chain + `slot-order`", MatchGuards.standard() + SlotOrderGuard()),
+                row("`learned` alone", listOf(LearnedGuard(fitOnTuned()))),
+            ),
+        )
+    }
 
     /**
      * The finding, asserted so that it cannot quietly stop being true.

@@ -35,10 +35,20 @@ package dev.kmemo.guard
  * @param stopwords function words removed before the prompts are compared.
  * @param qualifierOpeners words that begin a clause narrowing a question rather than framing it.
  */
-public class SubSpanGuard(
-    private val stopwords: Set<String> = Vocabulary.STOPWORDS,
-    private val qualifierOpeners: Set<String> = Vocabulary.QUALIFIER_OPENERS,
+public class SubSpanGuard private constructor(
+    private val stopwords: Set<String>,
+    private val qualifierOpeners: Set<String>,
+    private val framingMarkers: Set<String>,
 ) : MatchGuard {
+
+    /** The guard with English framing markers. Use [from] to read every list from one pack. */
+    public constructor(
+        stopwords: Set<String> = Vocabulary.STOPWORDS,
+        qualifierOpeners: Set<String> = Vocabulary.QUALIFIER_OPENERS,
+    ) : this(stopwords, qualifierOpeners, Vocabulary.FRAMING_MARKERS)
+
+    /** The English defaults, kept as a constructor compiled code can already refer to. */
+    public constructor() : this(Vocabulary.STOPWORDS, Vocabulary.QUALIFIER_OPENERS)
 
     override val name: String get() = "sub-span"
 
@@ -101,7 +111,7 @@ public class SubSpanGuard(
                     flush()
                     current.opener = token
                 } else {
-                    current.add(token, stopwords)
+                    current.add(token, isContent = token !in stopwords, isFraming = token in framingMarkers)
                 }
             }
             flush()
@@ -114,9 +124,9 @@ public class SubSpanGuard(
         private val tokens = mutableListOf<String>()
         private var framing = false
 
-        fun add(token: String, stopwords: Set<String>) {
-            if (token in FRAMING_MARKERS) framing = true
-            if (token !in stopwords) tokens += token
+        fun add(token: String, isContent: Boolean, isFraming: Boolean) {
+            if (isFraming) framing = true
+            if (isContent) tokens += token
         }
 
         fun build(): Span? =
@@ -125,19 +135,11 @@ public class SubSpanGuard(
 
     private class Span(val opener: String?, val tokens: List<String>, val framing: Boolean)
 
-    private companion object {
+    public companion object {
         private val CLAUSE_PUNCTUATION = Regex("""[,;:]|\s[-—]\s""")
 
-        /**
-         * Words that make a clause about the asker or explicitly refuse to constrain the answer.
-         *
-         * First person, because "for my exam tomorrow" says who is asking rather than what is being
-         * asked; and the hedges, because "using Homebrew or otherwise" is a clause whose whole content
-         * is that it does not narrow anything.
-         */
-        private val FRAMING_MARKERS = setOf(
-            "i", "me", "my", "mine", "we", "us", "our", "ours",
-            "or", "either", "otherwise", "whatever", "anything", "any",
-        )
+        /** The guard reading every list it needs from [vocabulary]. */
+        public fun from(vocabulary: GuardVocabulary): SubSpanGuard =
+            SubSpanGuard(vocabulary.stopwords, vocabulary.qualifierOpeners, vocabulary.framingMarkers)
     }
 }

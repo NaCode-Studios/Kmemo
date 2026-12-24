@@ -4,21 +4,22 @@ dokka = "2.2.0"
 mavenPublish = "0.37.0"
 coroutines = "1.11.0"
 serialization = "1.11.0"
-lettuce = "7.6.0.RELEASE"
+lettuce = "7.9.0.RELEASE"
 postgresql = "42.7.13"
 hikari = "7.1.0"
 testcontainers = "2.0.5"
-micrometer = "1.17.0"
-slf4j = "2.0.18"
+micrometer = "1.17.1"
+slf4j = "2.0.20"
 opentelemetry = "1.65.0"
-logback = "1.6.3"
+logback = "1.6.5"
 jmh = "0.7.3"
-springBoot = "4.1.0"
-springAi = "2.0.0"
-langchain4j = "1.18.1"
+springBoot = "4.1.1"
+springAi = "2.0.2"
+langchain4j = "1.25.0"
+langchain4jEmbeddings = "1.25.0-beta35"
 ktor = "3.5.2"
-kdrant = "2.2.0"
-dokimos = "0.26.0"
+kdrant = "2.4.0"
+dokimos = "0.27.0"
 
 [libraries]
 kotlinx-coroutines-core = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
@@ -50,6 +51,7 @@ testcontainers-postgresql = { module = "org.testcontainers:testcontainers-postgr
 # Observability adapters (opt-in modules; never on the kmemo-core classpath).
 micrometer-core = { module = "io.micrometer:micrometer-core", version.ref = "micrometer" }
 slf4j-api = { module = "org.slf4j:slf4j-api", version.ref = "slf4j" }
+slf4j-nop = { module = "org.slf4j:slf4j-nop", version.ref = "slf4j" }
 # OpenTelemetry is a JVM artifact: there is no multiplatform OpenTelemetry API on Maven Central, which
 # is why kmemo-otel is JVM-only and says so in its own build file rather than in a footnote.
 opentelemetry-api = { module = "io.opentelemetry:opentelemetry-api", version.ref = "opentelemetry" }
@@ -61,7 +63,7 @@ logback-classic = { module = "ch.qos.logback:logback-classic", version.ref = "lo
 # must be on the compile classpath even when the tests assert with kotlin.test instead.
 assertj-core = { module = "org.assertj:assertj-core", version = "3.27.7" }
 # Test-only: property-based testing for the Vectors maths and the text tokenizer invariants.
-kotest-property = { module = "io.kotest:kotest-property", version = "6.2.4" }
+kotest-property = { module = "io.kotest:kotest-property", version = "6.2.6" }
 # Test-only, JVM-only: the model checker M49 holds the concurrency claims to. A data race in
 # commonMain is a data race on every target, so checking one host checks them all.
 lincheck = { module = "org.jetbrains.lincheck:lincheck", version = "3.7" }
@@ -75,6 +77,9 @@ spring-boot = { module = "org.springframework.boot:spring-boot", version.ref = "
 spring-boot-test = { module = "org.springframework.boot:spring-boot-test", version.ref = "springBoot" }
 spring-ai-client-chat = { module = "org.springframework.ai:spring-ai-client-chat", version.ref = "springAi" }
 langchain4j-core = { module = "dev.langchain4j:langchain4j-core", version.ref = "langchain4j" }
+# Ships its weights inside the jar, which is what lets kmemo-embedder-local work with no key, no account
+# and nothing to download at run time.
+langchain4j-embeddings-bge-small = { module = "dev.langchain4j:langchain4j-embeddings-bge-small-en-v15-q", version.ref = "langchain4jEmbeddings" }
 ktor-server-core = { module = "io.ktor:ktor-server-core", version.ref = "ktor" }
 # Test-only: Ktor's in-memory test host for driving the plugin through a real route.
 ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref = "ktor" }
@@ -82,7 +87,7 @@ ktor-server-test-host = { module = "io.ktor:ktor-server-test-host", version.ref 
 [plugins]
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
-binary-compatibility-validator = { id = "org.jetbrains.kotlinx.binary-compatibility-validator", version = "0.18.1" }
+binary-compatibility-validator = { id = "org.jetbrains.kotlinx.binary-compatibility-validator", version = "0.18.2" }
 ktlint = { id = "org.jlleitschuh.gradle.ktlint", version = "14.2.0" }
 detekt = { id = "io.gitlab.arturbosch.detekt", version = "1.23.8" }
 dokka = { id = "org.jetbrains.dokka", version.ref = "dokka" }

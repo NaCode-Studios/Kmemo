@@ -1,0 +1,201 @@
+// Klib ABI Dump
+// Targets: [iosArm64, iosSimulatorArm64, iosX64, js, linuxX64, macosArm64, macosX64, mingwX64, wasmJs]
+// Alias: native => [iosArm64, iosSimulatorArm64, iosX64, linuxX64, macosArm64, macosX64, mingwX64]
+// Rendering settings:
+// - Signature version: 2
+// - Show manifest properties: true
+// - Show declarations: true
+
+// Library unique name: <io.github.nacode-studios:kmemo-store-tck>
+abstract class dev.kmemo.tck/CacheStoreContract { // dev.kmemo.tck/CacheStoreContract|null[0]
+    constructor <init>() // dev.kmemo.tck/CacheStoreContract.<init>|<init>(){}[0]
+
+    final val clock // dev.kmemo.tck/CacheStoreContract.clock|{}clock[0]
+        final fun <get-clock>(): dev.kmemo.tck/FakeClock // dev.kmemo.tck/CacheStoreContract.clock.<get-clock>|<get-clock>(){}[0]
+    open val supportsTagInvalidation // dev.kmemo.tck/CacheStoreContract.supportsTagInvalidation|{}supportsTagInvalidation[0]
+        open fun <get-supportsTagInvalidation>(): kotlin/Boolean // dev.kmemo.tck/CacheStoreContract.supportsTagInvalidation.<get-supportsTagInvalidation>|<get-supportsTagInvalidation>(){}[0]
+
+    abstract fun createStore(kotlin.time/Duration? = ...): dev.kmemo/CacheStore // dev.kmemo.tck/CacheStoreContract.createStore|createStore(kotlin.time.Duration?){}[0]
+    final fun entry(kotlin/String, kotlin/String = ..., kotlin/FloatArray = ..., kotlin/String = ..., kotlin.time/Instant = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin/String = ..., kotlin.collections/List<kotlin/Int> = ...): dev.kmemo/CacheEntry // dev.kmemo.tck/CacheStoreContract.entry|entry(kotlin.String;kotlin.String;kotlin.FloatArray;kotlin.String;kotlin.time.Instant;kotlin.collections.Set<kotlin.String>;kotlin.String;kotlin.collections.List<kotlin.Int>){}[0]
+
+    // Targets: [native]
+    final fun an entry keeps its tags through a round trip() // dev.kmemo.tck/CacheStoreContract.an entry keeps its tags through a round trip|an entry keeps its tags through a round trip(){}[0]
+
+    // Targets: [native]
+    final fun an entry past its ttl is never returned by search() // dev.kmemo.tck/CacheStoreContract.an entry past its ttl is never returned by search|an entry past its ttl is never returned by search(){}[0]
+
+    // Targets: [native]
+    final fun an entry past its ttl is not counted by size() // dev.kmemo.tck/CacheStoreContract.an entry past its ttl is not counted by size|an entry past its ttl is not counted by size(){}[0]
+
+    // Targets: [native]
+    final fun an entry that was never streamed comes back with no boundaries() // dev.kmemo.tck/CacheStoreContract.an entry that was never streamed comes back with no boundaries|an entry that was never streamed comes back with no boundaries(){}[0]
+
+    // Targets: [native]
+    final fun an entry with no tags is untouched by any tag invalidation() // dev.kmemo.tck/CacheStoreContract.an entry with no tags is untouched by any tag invalidation|an entry with no tags is untouched by any tag invalidation(){}[0]
+
+    // Targets: [native]
+    final fun an entry written by an undeclared embedder comes back undeclared() // dev.kmemo.tck/CacheStoreContract.an entry written by an undeclared embedder comes back undeclared|an entry written by an undeclared embedder comes back undeclared(){}[0]
+
+    // Targets: [native]
+    final fun clear can target a single scope() // dev.kmemo.tck/CacheStoreContract.clear can target a single scope|clear can target a single scope(){}[0]
+
+    // Targets: [native]
+    final fun clear with no scope empties the whole store() // dev.kmemo.tck/CacheStoreContract.clear with no scope empties the whole store|clear with no scope empties the whole store(){}[0]
+
+    // Targets: [native]
+    final fun concurrent reads and writes leave a consistent store() // dev.kmemo.tck/CacheStoreContract.concurrent reads and writes leave a consistent store|concurrent reads and writes leave a consistent store(){}[0]
+
+    // Targets: [native]
+    final fun concurrent writers all land() // dev.kmemo.tck/CacheStoreContract.concurrent writers all land|concurrent writers all land(){}[0]
+
+    // Targets: [native]
+    final fun invalidateByTag can be scoped and leaves other scopes alone() // dev.kmemo.tck/CacheStoreContract.invalidateByTag can be scoped and leaves other scopes alone|invalidateByTag can be scoped and leaves other scopes alone(){}[0]
+
+    // Targets: [native]
+    final fun invalidateByTag on an unknown tag removes nothing and says so() // dev.kmemo.tck/CacheStoreContract.invalidateByTag on an unknown tag removes nothing and says so|invalidateByTag on an unknown tag removes nothing and says so(){}[0]
+
+    // Targets: [native]
+    final fun invalidateByTag removes only the entries carrying the tag() // dev.kmemo.tck/CacheStoreContract.invalidateByTag removes only the entries carrying the tag|invalidateByTag removes only the entries carrying the tag(){}[0]
+
+    // Targets: [native]
+    final fun put replaces the entry with the same id rather than duplicating it() // dev.kmemo.tck/CacheStoreContract.put replaces the entry with the same id rather than duplicating it|put replaces the entry with the same id rather than duplicating it(){}[0]
+
+    // Targets: [native]
+    final fun put stores an entry that search then finds() // dev.kmemo.tck/CacheStoreContract.put stores an entry that search then finds|put stores an entry that search then finds(){}[0]
+
+    // Targets: [native]
+    final fun remove deletes only its target() // dev.kmemo.tck/CacheStoreContract.remove deletes only its target|remove deletes only its target(){}[0]
+
+    // Targets: [native]
+    final fun remove reports whether an entry was actually there() // dev.kmemo.tck/CacheStoreContract.remove reports whether an entry was actually there|remove reports whether an entry was actually there(){}[0]
+
+    // Targets: [native]
+    final fun search keeps the best entries when the limit truncates() // dev.kmemo.tck/CacheStoreContract.search keeps the best entries when the limit truncates|search keeps the best entries when the limit truncates(){}[0]
+
+    // Targets: [native]
+    final fun search never returns more than the limit() // dev.kmemo.tck/CacheStoreContract.search never returns more than the limit|search never returns more than the limit(){}[0]
+
+    // Targets: [native]
+    final fun search on a scope with no entries is empty() // dev.kmemo.tck/CacheStoreContract.search on a scope with no entries is empty|search on a scope with no entries is empty(){}[0]
+
+    // Targets: [native]
+    final fun search only returns entries in the requested scope() // dev.kmemo.tck/CacheStoreContract.search only returns entries in the requested scope|search only returns entries in the requested scope(){}[0]
+
+    // Targets: [native]
+    final fun search returns the closest entries first() // dev.kmemo.tck/CacheStoreContract.search returns the closest entries first|search returns the closest entries first(){}[0]
+
+    // Targets: [native]
+    final fun search round-trips the chunk boundaries of a streamed answer() // dev.kmemo.tck/CacheStoreContract.search round-trips the chunk boundaries of a streamed answer|search round-trips the chunk boundaries of a streamed answer(){}[0]
+
+    // Targets: [native]
+    final fun search round-trips the embedder that wrote the entry() // dev.kmemo.tck/CacheStoreContract.search round-trips the embedder that wrote the entry|search round-trips the embedder that wrote the entry(){}[0]
+
+    // Targets: [native]
+    final fun search similarities are non-increasing() // dev.kmemo.tck/CacheStoreContract.search similarities are non-increasing|search similarities are non-increasing(){}[0]
+
+    // Targets: [native]
+    final fun size counts one scope and the whole store() // dev.kmemo.tck/CacheStoreContract.size counts one scope and the whole store|size counts one scope and the whole store(){}[0]
+
+    // Targets: [native]
+    final fun touch on a present entry is safe and keeps it findable() // dev.kmemo.tck/CacheStoreContract.touch on a present entry is safe and keeps it findable|touch on a present entry is safe and keeps it findable(){}[0]
+
+    // Targets: [native]
+    final fun touch on an absent id does nothing() // dev.kmemo.tck/CacheStoreContract.touch on an absent id does nothing|touch on an absent id does nothing(){}[0]
+
+    // Targets: [native]
+    final fun without a ttl an entry never expires() // dev.kmemo.tck/CacheStoreContract.without a ttl an entry never expires|without a ttl an entry never expires(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun an entry keeps its tags through a round trip(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.an entry keeps its tags through a round trip|an entry keeps its tags through a round trip(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun an entry past its ttl is never returned by search(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.an entry past its ttl is never returned by search|an entry past its ttl is never returned by search(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun an entry past its ttl is not counted by size(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.an entry past its ttl is not counted by size|an entry past its ttl is not counted by size(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun an entry that was never streamed comes back with no boundaries(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.an entry that was never streamed comes back with no boundaries|an entry that was never streamed comes back with no boundaries(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun an entry with no tags is untouched by any tag invalidation(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.an entry with no tags is untouched by any tag invalidation|an entry with no tags is untouched by any tag invalidation(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun an entry written by an undeclared embedder comes back undeclared(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.an entry written by an undeclared embedder comes back undeclared|an entry written by an undeclared embedder comes back undeclared(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun clear can target a single scope(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.clear can target a single scope|clear can target a single scope(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun clear with no scope empties the whole store(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.clear with no scope empties the whole store|clear with no scope empties the whole store(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun concurrent reads and writes leave a consistent store(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.concurrent reads and writes leave a consistent store|concurrent reads and writes leave a consistent store(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun concurrent writers all land(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.concurrent writers all land|concurrent writers all land(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun invalidateByTag can be scoped and leaves other scopes alone(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.invalidateByTag can be scoped and leaves other scopes alone|invalidateByTag can be scoped and leaves other scopes alone(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun invalidateByTag on an unknown tag removes nothing and says so(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.invalidateByTag on an unknown tag removes nothing and says so|invalidateByTag on an unknown tag removes nothing and says so(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun invalidateByTag removes only the entries carrying the tag(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.invalidateByTag removes only the entries carrying the tag|invalidateByTag removes only the entries carrying the tag(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun put replaces the entry with the same id rather than duplicating it(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.put replaces the entry with the same id rather than duplicating it|put replaces the entry with the same id rather than duplicating it(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun put stores an entry that search then finds(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.put stores an entry that search then finds|put stores an entry that search then finds(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun remove deletes only its target(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.remove deletes only its target|remove deletes only its target(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun remove reports whether an entry was actually there(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.remove reports whether an entry was actually there|remove reports whether an entry was actually there(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun search keeps the best entries when the limit truncates(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.search keeps the best entries when the limit truncates|search keeps the best entries when the limit truncates(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun search never returns more than the limit(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.search never returns more than the limit|search never returns more than the limit(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun search on a scope with no entries is empty(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.search on a scope with no entries is empty|search on a scope with no entries is empty(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun search only returns entries in the requested scope(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.search only returns entries in the requested scope|search only returns entries in the requested scope(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun search returns the closest entries first(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.search returns the closest entries first|search returns the closest entries first(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun search round-trips the chunk boundaries of a streamed answer(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.search round-trips the chunk boundaries of a streamed answer|search round-trips the chunk boundaries of a streamed answer(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun search round-trips the embedder that wrote the entry(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.search round-trips the embedder that wrote the entry|search round-trips the embedder that wrote the entry(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun search similarities are non-increasing(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.search similarities are non-increasing|search similarities are non-increasing(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun size counts one scope and the whole store(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.size counts one scope and the whole store|size counts one scope and the whole store(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun touch on a present entry is safe and keeps it findable(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.touch on a present entry is safe and keeps it findable|touch on a present entry is safe and keeps it findable(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun touch on an absent id does nothing(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.touch on an absent id does nothing|touch on an absent id does nothing(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun without a ttl an entry never expires(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.without a ttl an entry never expires|without a ttl an entry never expires(){}[0]
+}
+
+final class dev.kmemo.tck/FakeClock : kotlin.time/Clock { // dev.kmemo.tck/FakeClock|null[0]
+    constructor <init>(kotlin.time/Instant = ...) // dev.kmemo.tck/FakeClock.<init>|<init>(kotlin.time.Instant){}[0]
+
+    final fun advance(kotlin.time/Duration) // dev.kmemo.tck/FakeClock.advance|advance(kotlin.time.Duration){}[0]
+    final fun now(): kotlin.time/Instant // dev.kmemo.tck/FakeClock.now|now(){}[0]
+}

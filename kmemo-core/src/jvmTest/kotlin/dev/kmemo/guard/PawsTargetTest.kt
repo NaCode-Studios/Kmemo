@@ -1,5 +1,6 @@
 package dev.kmemo.guard
 
+import dev.kmemo.figures.PublishedFigures
 import dev.kmemo.fixtures.Corpus
 import dev.kmemo.fixtures.CorpusPair
 import dev.kmemo.fixtures.ExternalCorpus
@@ -25,6 +26,36 @@ import kotlin.test.assertTrue
  * match.
  */
 class PawsTargetTest {
+
+    /** The table that answers the registered target. */
+    @Test
+    fun `publish the attempt`() {
+        val external = ExternalCorpus.corpus()
+            ?: return PublishedFigures.skipped("paws.target", "tools/external-corpus/fetch.py has not run")
+        val standard = MatchGuards.standard()
+        val withGuard = standard + WordOrderGuard()
+        PublishedFigures.check(
+            id = "paws.target",
+            command = "./gradlew :kmemo-core:jvmTest --tests '*PawsTargetTest*'",
+            claims = listOf(TUNED_CORPUS, HELD_OUT_CORPUS, VALIDATION_CORPUS, external).map { corpus ->
+                fun cell(before: Int, after: Int, of: Int) = String.format(
+                    Locale.ROOT, "%,d → %,d (%.1f%% → %.1f%%)",
+                    before, after, 100.0 * before / of, 100.0 * after / of,
+                )
+                val caught = cell(
+                    corpus.nearMisses.count { rejects(standard, it) },
+                    corpus.nearMisses.count { rejects(withGuard, it) },
+                    corpus.nearMisses.size,
+                )
+                val kept = cell(
+                    corpus.paraphrases.count { !rejects(standard, it) },
+                    corpus.paraphrases.count { !rejects(withGuard, it) },
+                    corpus.paraphrases.size,
+                )
+                "| ${corpus.name} | $caught | $kept |"
+            },
+        )
+    }
 
     /**
      * The mechanism, on a pair nobody had to look at a corpus to write. If this stops holding, the guard

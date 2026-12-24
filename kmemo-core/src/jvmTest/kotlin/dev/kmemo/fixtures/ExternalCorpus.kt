@@ -57,3 +57,20 @@ object QqpCorpus {
     /** The same pairs as a [Corpus], so the shared reports can measure it beside the committed three. */
     fun corpus(): Corpus? = split.corpus()
 }
+
+/**
+ * Paraphrase pairs in German, Spanish and French: PAWS-X, the PAWS sentences translated by people. What the
+ * vocabulary packs of those languages are measured on. See `tools/language-corpus/README.md`.
+ */
+object LanguageCorpus {
+
+    val LANGUAGES: List<String> = listOf("de", "es", "fr")
+
+    /** The pairs in [language], or `null` when they are absent and absent is allowed. */
+    fun corpus(language: String): Corpus? = FetchedSplit(
+        name = "paws-x-$language",
+        pathProperty = "kmemo.languageCorpus.$language",
+        requiredProperty = "kmemo.languageCorpus.required",
+        fetchScript = "tools/language-corpus/fetch.py",
+    ).corpus()
+}

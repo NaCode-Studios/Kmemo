@@ -1,6 +1,8 @@
 package dev.kmemo.guard
 
+import dev.kmemo.figures.PublishedFigures
 import dev.kmemo.fixtures.Corpus
+import dev.kmemo.fixtures.CorpusPair
 import dev.kmemo.fixtures.ExternalCorpus
 import dev.kmemo.fixtures.HELD_OUT_CORPUS
 import dev.kmemo.fixtures.LongPromptCorpus
@@ -32,15 +34,43 @@ import kotlin.test.assertTrue
  */
 class GuardLengthTest {
 
-    /**
-     * The derived ladder is expensive and 1,000 pairs is far above the band's readability floor, so it
-     * is drawn from a deterministic prefix of the external split rather than all 8,000 of it.
-     */
-    private val derivedSourceSize = 1_000
+    /** How `substitution` treats genuine paraphrases as they get longer, and what the bound buys. */
+    @Test
+    fun `publish the length effect`() {
+        val external = ExternalCorpus.corpus()
+            ?: return PublishedFigures.skipped("length.substitution", "tools/external-corpus/fetch.py has not run")
+        val written = listOf(TUNED_CORPUS, HELD_OUT_CORPUS, VALIDATION_CORPUS).flatMap { it.paraphrases }
+        val guard = listOf(SubstitutionGuard())
+        fun share(pairs: List<CorpusPair>): String {
+            val refused = pairs.count { rejects(guard, it) }
+            return String.format(Locale.ROOT, "%.0f%% (%,d of %,d)", 100.0 * refused / pairs.size, refused, pairs.size)
+        }
+        fun band(pairs: List<CorpusPair>, range: IntRange) = pairs.filter { LengthBucket.lengthOf(it) in range }
+
+        val standard = MatchGuards.standard()
+        val long = MatchGuards.longPrompts()
+        val lost = external.nearMisses.count { rejects(standard, it) } - external.nearMisses.count { rejects(long, it) }
+        val gained = external.paraphrases.count { rejects(standard, it) } -
+            external.paraphrases.count { rejects(long, it) }
+        PublishedFigures.check(
+            id = "length.substitution",
+            command = "./gradlew :kmemo-core:jvmTest --tests '*GuardLengthTest*'",
+            claims = listOf(
+                "| under 48 | ${share(band(written, 0..47))} | ${share(band(external.paraphrases, 0..47))} |",
+                "| 48 to 95 | ${share(band(written, 48..95))} | ${share(band(external.paraphrases, 48..95))} |",
+                "| 96 and up | none | ${share(band(external.paraphrases, 96..Int.MAX_VALUE))} |",
+                "gives up $lost of ${external.nearMisses.count { rejects(standard, it) }} catches and keeps $gained more",
+            ),
+        )
+    }
+
+    private fun rejects(guards: List<MatchGuard>, pair: CorpusPair): Boolean = guards.any {
+        it.evaluate(pair.b, pair.a) is GuardVerdict.Reject || it.evaluate(pair.a, pair.b) is GuardVerdict.Reject
+    }
 
     @Test
     fun `emit the length report`() {
-        val report = GuardReport.of(MatchGuards.standard(), splits())
+        val report = REPORT
 
         val out = File("build/reports/guards/guard-length-report.json")
         out.parentFile.mkdirs()
@@ -91,7 +121,7 @@ class GuardLengthTest {
     @Test
     fun `print the length report`() {
         println()
-        for (corpus in GuardReport.of(MatchGuards.standard(), splits()).corpora) {
+        for (corpus in REPORT.corpora) {
             println(corpus.corpus)
             println("  band       pairs   near  caught        para   kept")
             for (band in corpus.byLength) {
@@ -143,13 +173,24 @@ class GuardLengthTest {
         else -> String.format(Locale.ROOT, "%3.0f%%", 100.0 * part / whole)
     }
 
-    /** Every split there is: the three written, the fetched one, and the derived ladder above it. */
-    private fun splits(): List<Corpus> {
-        val written = listOf(TUNED_CORPUS, HELD_OUT_CORPUS, VALIDATION_CORPUS)
-        val external = ExternalCorpus.pairs() ?: return written
-        val derived = LongPromptCorpus
-            .ladder(external.take(derivedSourceSize), ExternalCorpus.NAME)
-            .map { (name, pairs) -> Corpus.of(name, pairs) }
-        return written + Corpus.of(ExternalCorpus.NAME, external) + derived
+    private companion object {
+        /**
+         * The derived ladder is expensive and 1,000 pairs is far above the band's readability floor, so
+         * it is drawn from a deterministic prefix of the external split rather than all 8,000 of it.
+         */
+        private const val DERIVED_SOURCE_SIZE = 1_000
+
+        /** Both tests read one report, and computing it is what this class spends its time on. */
+        private val REPORT by lazy { GuardReport.of(MatchGuards.standard(), splits()) }
+
+        /** Every split there is: the three written, the fetched one, and the derived ladder above it. */
+        private fun splits(): List<Corpus> {
+            val written = listOf(TUNED_CORPUS, HELD_OUT_CORPUS, VALIDATION_CORPUS)
+            val external = ExternalCorpus.pairs() ?: return written
+            val derived = LongPromptCorpus
+                .ladder(external.take(DERIVED_SOURCE_SIZE), ExternalCorpus.NAME)
+                .map { (name, pairs) -> Corpus.of(name, pairs) }
+            return written + Corpus.of(ExternalCorpus.NAME, external) + derived
+        }
     }
 }

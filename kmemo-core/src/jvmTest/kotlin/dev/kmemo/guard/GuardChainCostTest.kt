@@ -1,5 +1,6 @@
 package dev.kmemo.guard
 
+import dev.kmemo.figures.PublishedFigures
 import dev.kmemo.fixtures.CorpusPair
 import dev.kmemo.fixtures.HELD_OUT_CORPUS
 import dev.kmemo.fixtures.QqpCorpus
@@ -29,6 +30,24 @@ import kotlin.test.assertTrue
  * direction a cost figure should err in.
  */
 class GuardChainCostTest {
+
+    /**
+     * Wall clock depends on the machine, so the published figure is held to within a factor of five and
+     * no closer. What that still catches is a mechanism that changed its order of magnitude.
+     */
+    @Test
+    fun `publish the chain cost`() {
+        PublishedFigures.check(
+            id = "guards.chainCost",
+            command = "./gradlew :kmemo-core:jvmTest --tests '*GuardChainCostTest*'",
+            claims = listOf("| the whole chain | ~$PUBLISHED_MICROS µs |"),
+        )
+        val micros = timePerCandidate(MatchGuards.standard(), corpusPairs()) / 1_000.0
+        assertTrue(
+            micros in PUBLISHED_MICROS / 5.0..PUBLISHED_MICROS * 5.0,
+            "the chain takes $micros µs per candidate and the documentation says $PUBLISHED_MICROS",
+        )
+    }
 
     /**
      * The cost has to stay small enough that it is never the reason to remove a guard.
@@ -111,6 +130,8 @@ class GuardChainCostTest {
     }
 
     private companion object {
+        private const val PUBLISHED_MICROS = 24
+
         private const val WARMUP_ROUNDS = 5
         private const val MEASURED_ROUNDS = 7
         private const val SAMPLED_QQP_PAIRS = 2_000

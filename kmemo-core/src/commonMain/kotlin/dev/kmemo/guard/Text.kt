@@ -42,12 +42,6 @@ internal object Text {
     /** Below four letters, an anagram is as likely to be a different word as a typo. */
     private const val MIN_REARRANGEMENT_LENGTH = 4
 
-    /** Words whose trailing period abbreviates rather than terminates. */
-    private val ABBREVIATIONS = setOf(
-        "vs", "etc", "eg", "ie", "mr", "mrs", "ms", "dr", "prof", "st", "jr", "sr",
-        "inc", "ltd", "co", "fig", "vol", "no", "approx", "al",
-    )
-
     /** All word tokens, lowercased, in order. */
     fun tokens(text: String): List<String> =
         TOKEN.findAll(text).map { it.value.lowercase() }.toList()
@@ -90,12 +84,17 @@ internal object Text {
      * sentence-opening capital as an entity, and [Vocabulary.SENTENCE_OPENERS] carves out the
      * grammar words. An unusual opener costs a call; a missed entity costs a wrong answer.
      *
+     * With [twoCapitals] only a token that has two of them counts: `GDPR`, `GitHub`. That is what is left
+     * of the signal in a language that capitalizes every noun.
+     *
      * Returned lowercased, so `GitHub` and `Github` are the same entity.
      */
     fun entityTokens(
         text: String,
         sentenceOpeners: Set<String> = Vocabulary.SENTENCE_OPENERS,
         nonEntityCapitals: Set<String> = Vocabulary.NON_ENTITY_CAPITALS,
+        abbreviations: Set<String> = Vocabulary.ABBREVIATIONS,
+        twoCapitals: Boolean = false,
     ): Set<String> {
         val matches = TOKEN.findAll(text).toList()
         val result = LinkedHashSet<String>()
@@ -104,21 +103,27 @@ internal object Text {
             if (index == 0) continue
             if (token.length < 2) continue
             if (!token.first().isUpperCase()) continue
+            if (twoCapitals && token.count { it.isUpperCase() } < 2) continue
             if (token.lowercase() in nonEntityCapitals) continue
-            if (token.lowercase() in sentenceOpeners && opensSentence(text, matches, index)) continue
+            if (token.lowercase() in sentenceOpeners && opensSentence(text, matches, index, abbreviations)) continue
             result.add(token.lowercase())
         }
         return result
     }
 
-    private fun opensSentence(text: String, matches: List<MatchResult>, index: Int): Boolean {
+    private fun opensSentence(
+        text: String,
+        matches: List<MatchResult>,
+        index: Int,
+        abbreviations: Set<String>,
+    ): Boolean {
         val previous = matches[index - 1]
         val between = text.substring(previous.range.last + 1, matches[index].range.first)
         val terminator = between.firstOrNull { it in SENTENCE_END } ?: return false
         if (terminator != '.') return true
 
         val previousToken = previous.value.lowercase()
-        return previousToken.length > 1 && previousToken !in ABBREVIATIONS
+        return previousToken.length > 1 && previousToken !in abbreviations
     }
 
     /**

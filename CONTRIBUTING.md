@@ -4,8 +4,11 @@ Thanks for your interest in contributing.
 
 ## Getting started
 
-- JDK 17+ is required. No external services are needed; the whole suite runs offline.
+- JDK 17+ is required, and no external service. The tests that start a real Redis, Postgres or Qdrant need
+  Docker and are skipped without it.
 - Build and test everything: `./gradlew build`.
+- The corpora written by other people are fetched, not committed, and their tests are skipped until you run
+  the `fetch.py` of the one you need under `tools/`. [docs/CORPUS.md](docs/CORPUS.md) lists them.
 
 ## Pull requests
 
@@ -23,12 +26,16 @@ The guards are the reason this library exists, so they have a stricter bar than 
 - **Every guard change must be measured against the corpus**, not argued for. Run
   `./gradlew :kmemo-core:jvmTest --tests '*CorpusTest*'` and include the before/after numbers in
   the pull request.
-- **A guard may never reject a genuine paraphrase.** The corpus carries 38 pairs that must stay
-  cacheable precisely so that a guard which rejects everything cannot look perfect. That count is
-  asserted; if your change drops one, the change is wrong, not the corpus.
+- **No split may get worse.** Each one has a floor on the near misses caught and on the paraphrases kept,
+  so a guard that refuses everything cannot look perfect. If a change drops a floor, the change is wrong,
+  not the floor. A trade that helps one kind of traffic and costs another belongs in a preset.
+- **Read failures on the tuned split only.** The others are evidence for as long as nobody looks at which of
+  their pairs fail. [docs/CORPUS.md](docs/CORPUS.md) has the rules.
 - **Reject on positive evidence, abstain otherwise.** A guard that guesses is worse than no guard.
   The costs are asymmetric: a wrong rejection costs one API call, a wrong acceptance costs a wrong
   answer.
+- **A published figure changes with the code that moves it.** Run the tests with `-PupdateGuardSpec=true` to
+  record the new figures, then correct the documents the failures name.
 - **New near misses are welcome.** If you have found a pair that slips through, adding it to
   `kmemo-core/src/jvmTest/resources/near-miss-corpus.json` is a useful contribution on its own, even
   without a fix.

@@ -19,8 +19,10 @@ dependencies {
         api(project(":kmemo-spring-boot-starter"))
         api(project(":kmemo-spring-ai"))
         api(project(":kmemo-langchain4j"))
+        api(project(":kmemo-embedder-local"))
         api(project(":kmemo-ktor"))
         api(project(":kmemo-guard-tck"))
+        api(project(":kmemo-store-tck"))
     }
 }
 

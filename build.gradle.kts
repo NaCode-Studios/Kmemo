@@ -15,7 +15,7 @@ plugins {
 // One version for the whole build, at the root, because the corpus bundle is a root artifact and a
 // second copy of the number is a second thing to forget on a release.
 group = "io.github.nacode-studios"
-version = "2.3.0"
+version = "2.4.0"
 
 subprojects {
     group = rootProject.group
@@ -162,15 +162,14 @@ apiValidation {
         enabled = true
     }
 
-    // kmemo-store-tck ships test-support code (an abstract JUnit test class), not a public runtime
-    // API, so it is not part of the binary-compatibility contract.
-    ignoredProjects.add("kmemo-store-tck")
     // kmemo-benchmarks is a JMH harness, not a published library — it has no public API to guard.
     ignoredProjects.add("kmemo-benchmarks")
     // kmemo-bom is a java-platform (dependency constraints only) — no code, no API to guard.
     ignoredProjects.add("kmemo-bom")
     // examples is a runnable demo, not a published library.
     ignoredProjects.add("examples")
+    // kmemo-replay is a command: people run it, nothing links against it.
+    ignoredProjects.add("kmemo-replay")
 }
 
 // Aggregate the documented modules into one HTML API site, published to GitHub Pages by docs.yml.
@@ -184,109 +183,114 @@ dependencies {
     dokka(project(":kmemo-spring-boot-starter"))
     dokka(project(":kmemo-spring-ai"))
     dokka(project(":kmemo-langchain4j"))
+    dokka(project(":kmemo-embedder-local"))
+    dokka(project(":kmemo-otel"))
+    dokka(project(":kmemo-store-file"))
+    dokka(project(":kmemo-store-qdrant"))
+    dokka(project(":kmemo-store-tck"))
     dokka(project(":kmemo-ktor"))
     dokka(project(":kmemo-guard-tck"))
 }
 
-// The Kotlin/JS toolchain resolves its own npm tooling, and three transitive packages carry advisories
-// with no fix on the line their consumers ask for. Each is forced to its patched version here rather
-// than left in the lock file with an explanation attached.
+// The Kotlin/JS toolchain resolves its own npm tooling to run the tests, and some of what it pulls in has
+// known vulnerabilities. Each of those packages is forced to its patched version here rather than left in
+// the lock file with an explanation attached. None of them reaches a published artifact.
 //
-// Forcing across a major is only safe because of what these are: a string-expansion function, a value
-// serializer and a text-diff library, none of whose signatures have moved. The JS and Wasm test suites
-// running on them is the evidence rather than the assumption.
+// Several are forced across a major, past what mocha asks for. What says that works is the JS and Wasm
+// test suites, which run on them.
 //
 // **This is where those versions are decided, not in the lock file.** `kotlin-js-store/yarn.lock` is
 // generated from here by `kotlinUpgradeYarnLock`, so a patch applied to the lock alone is undone by the
 // next build. `.github/dependabot.yml` says the same thing to Dependabot.
 plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin> {
     the<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension>().apply {
-        resolution("brace-expansion", "5.0.8")
-        resolution("serialize-javascript", "7.0.5")
+        resolution("brace-expansion", "5.0.12")
+        resolution("cross-spawn", "7.1.1")
         resolution("diff", "8.0.3")
+        resolution("glob", "13.0.7")
+        resolution("js-yaml", "4.3.2")
+        resolution("minimatch", "11.0.8")
+        resolution("serialize-javascript", "7.1.3")
     }
 }
 
 
 // --- the published corpus and guard specification (M43, M44) --------------------------------------
 //
-// The corpora and the rules that grade them are this project's real asset, and until 2.3.0 they were
-// reachable only by cloning a Kotlin repository: the data lived in a test resource directory, in a
-// shape invented here, read by a class that exists nowhere else. A library is judged by what it does;
-// a standard is judged by what other people can do with it, and the thing worth standardising here is
-// the metric and the data rather than the Kotlin.
+// One versioned archive for somebody who will never clone a Kotlin repository: the schema, the metric, the
+// rules, the conformance vectors, the word lists, the three committed splits, and the Python package that
+// scores a cache with them. The manifest carries a SHA-256 per file under its path in the archive, so a
+// figure quoted against a version names bytes.
 //
-// So they ship as one versioned archive: the schema, the metric definition, the rules written
-// independently of this implementation, the conformance vectors, the marker packs, the three
-// committed splits, and a runner that scores a cache without a JVM anywhere near it. The manifest
-// carries a SHA-256 per file, so a figure quoted against "kmemo-corpus 2.3.0" names bytes.
-//
-// The two fetched splits are not in it, and cannot be: they are somebody else's data under somebody
-// else's licence, and the fetch scripts that reproduce them are.
-val corpusManifest by tasks.registering {
-    val sources = listOf(
-        rootProject.file("spec"),
-        rootProject.file("kmemo-core/src/jvmTest/resources"),
-        rootProject.file("tools/corpus-runner"),
-    )
-    val out = layout.buildDirectory.file("corpus-bundle/MANIFEST.json")
-    val bundleVersion = version.toString()
-    inputs.files(sources.map { fileTree(it) })
-    outputs.file(out)
-    doLast {
-        val entries = sources.flatMap { root ->
-            fileTree(root).files
-                .filter { it.extension in setOf("json", "md", "py") }
-                .sortedBy { it.path }
-                .map { file ->
-                    val digest = java.security.MessageDigest.getInstance("SHA-256")
-                        .digest(file.readBytes())
-                        .joinToString("") { byte -> "%02x".format(byte) }
-                    val name = "${root.name}/${file.relativeTo(root).invariantSeparatorsPath}"
-                    """    { "path": "$name", "bytes": ${file.length()}, "sha256": "$digest" }"""
-                }
-        }
-        val file = out.get().asFile
-        file.parentFile.mkdirs()
-        file.writeText(
-            """
-            {
-              "name": "kmemo-corpus",
-              "version": "$bundleVersion",
-              "about": "Labelled near-miss corpora, the metric that scores them, the guard rules that produce this project's published figures, and a runner that reproduces them outside the JVM. Schema in spec/corpus/SCHEMA.json, metric in spec/corpus/METRIC.md, rules in spec/guards/SPEC.md.",
-              "files": [
-            ${entries.joinToString(",\n")}
-              ]
-            }
-
-            """.trimIndent(),
-        )
-    }
-}
-
-val corpusBundle by tasks.registering(Zip::class) {
-    group = "distribution"
-    description = "Packages the corpora, the metric, the guard rules, the vectors and the runner."
-    archiveBaseName.set("kmemo-corpus")
-    archiveVersion.set(version.toString())
-    destinationDirectory.set(layout.buildDirectory.dir("distributions"))
-    from(corpusManifest)
+// The fetched corpora are other people's data under their own licences, so only the scripts are here.
+val corpusFiles = copySpec {
     from(rootProject.file("spec")) { into("spec") }
     from(rootProject.file("kmemo-core/src/jvmTest/resources")) {
         into("corpora")
         include("near-miss-corpus.json", "held-out-corpus.json", "validation-corpus.json")
     }
-    from(rootProject.file("tools/corpus-runner")) {
-        into("runner")
-        exclude("__pycache__/**", "*.pyc")
+    from(rootProject.file("python")) {
+        into("python")
+        include("src/**", "README.md", "LICENSE", "pyproject.toml")
+        exclude("**/__pycache__/**")
     }
-    from(rootProject.file("tools/external-corpus")) {
-        into("fetch/external-corpus")
-        include("fetch.py", "requirements.txt", "README.md")
-    }
-    from(rootProject.file("tools/qqp-corpus")) {
-        into("fetch/qqp-corpus")
-        include("fetch.py", "requirements.txt", "README.md")
+    for (corpus in listOf("external-corpus", "qqp-corpus", "language-corpus", "stream-corpus")) {
+        from(rootProject.file("tools/$corpus")) {
+            into("fetch/$corpus")
+            include("fetch.py", "requirements.txt", "README.md")
+        }
     }
     from(rootProject.file("LICENSE"))
+}
+
+val corpusContents = tasks.register<Sync>("corpusContents") {
+    with(corpusFiles)
+    into(layout.buildDirectory.dir("corpus-bundle/contents"))
+}
+
+val corpusManifest = tasks.register("corpusManifest") {
+    val contents = corpusContents.map { it.destinationDir }
+    val out = layout.buildDirectory.file("corpus-bundle/MANIFEST.json")
+    val bundleVersion = version.toString()
+    inputs.dir(contents)
+    inputs.property("version", bundleVersion)
+    outputs.file(out)
+    doLast {
+        val root = contents.get()
+        val entries = root.walkTopDown().filter { it.isFile }
+            .map { it.relativeTo(root).invariantSeparatorsPath to it }
+            .sortedBy { it.first }
+            .map { (path, file) ->
+                val digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(file.readBytes())
+                    .joinToString("") { byte -> "%02x".format(byte) }
+                """    { "path": "$path", "bytes": ${file.length()}, "sha256": "$digest" }"""
+            }
+            .toList()
+        val about = "Labelled near-miss corpora, the metric that scores them, the guard rules and their word " +
+            "lists, and a Python package that reproduces the published figures from them. Start at spec/README.md."
+        out.get().asFile.writeText(
+            """
+            |{
+            |  "name": "kmemo-corpus",
+            |  "version": "$bundleVersion",
+            |  "about": "$about",
+            |  "files": [
+            |${entries.joinToString(",\n")}
+            |  ]
+            |}
+            |
+            """.trimMargin(),
+        )
+    }
+}
+
+val corpusBundle = tasks.register<Zip>("corpusBundle") {
+    group = "distribution"
+    description = "Packages the corpora, the metric, the guard rules, the vectors and the Python package."
+    archiveBaseName.set("kmemo-corpus")
+    archiveVersion.set(version.toString())
+    destinationDirectory.set(layout.buildDirectory.dir("distributions"))
+    from(corpusManifest)
+    from(corpusContents)
 }

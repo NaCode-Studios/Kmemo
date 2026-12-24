@@ -1,5 +1,6 @@
 package dev.kmemo.guard
 
+import dev.kmemo.figures.PublishedFigures
 import dev.kmemo.fixtures.Corpus
 import dev.kmemo.fixtures.CorpusPair
 import dev.kmemo.fixtures.ExternalCorpus
@@ -31,6 +32,30 @@ import kotlin.test.assertTrue
  * the reason the numbers below can still be quoted.
  */
 class RegisterPresetTest {
+
+    /** The table the prose preset is argued from. */
+    @Test
+    fun `publish what the prose preset costs`() {
+        val splits = splits()
+        if (splits.size < 5) {
+            return PublishedFigures.skipped("preset.prose", "tools/external-corpus/fetch.py has not run")
+        }
+        val declarative = splits.last()
+        PublishedFigures.check(
+            id = "preset.prose",
+            command = "./gradlew :kmemo-core:jvmTest --tests '*RegisterPresetTest*'",
+            claims = (splits.take(3) + declarative).map { corpus ->
+                fun caught(guards: List<MatchGuard>) = corpus.nearMisses.count { rejects(guards, it) }
+                fun kept(guards: List<MatchGuard>) = corpus.paraphrases.count { !rejects(guards, it) }
+                val name = if (corpus === declarative) "external, declarative only" else "${corpus.name} (questions)"
+                String.format(
+                    Locale.ROOT, "| %s | %,d → %,d | %,d → %,d |", name,
+                    caught(MatchGuards.standard()), caught(MatchGuards.prose()),
+                    kept(MatchGuards.standard()), kept(MatchGuards.prose()),
+                )
+            },
+        )
+    }
 
     @Test
     fun `prose drops the guard whose mechanism does not hold on prose`() {

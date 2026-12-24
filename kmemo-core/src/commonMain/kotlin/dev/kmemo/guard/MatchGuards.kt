@@ -9,6 +9,7 @@ package dev.kmemo.guard
  * |---------------|---------------------------------------------------------------------------------|
  * | [standard]    | Default. Every guard that pays for itself, tuned to reject no genuine paraphrase.|
  * | [longPrompts] | Prompts carry retrieved context. Bounds the one guard that misfires on them.     |
+ * | [publicQuestions] | Questions typed by the public. Compares names whatever their case or form.  |
  * | [strict]      | A wrong answer is expensive. Trades hit rate for margin.                         |
  * | [none]        | Similarity alone. Only with a [dev.kmemo.Verifier], or a private benchmark.      |
  *
@@ -37,11 +38,11 @@ public object MatchGuards {
         TemporalGuard(vocabulary.temporalMarkers, vocabulary.stopwords),
         NegationGuard(vocabulary.negationMarkers, vocabulary.stopwords),
         AntonymGuard(vocabulary.antonyms),
-        EntityGuard(vocabulary.stopwords, vocabulary.sentenceOpeners, vocabulary.nonEntityCapitals),
-        SubstitutionGuard(stopwords = vocabulary.stopwords, units = vocabulary.units),
+        EntityGuard.from(vocabulary),
+        SubstitutionGuard.from(vocabulary),
         ScopeGuard(vocabulary.scopeMarkers),
-        DirectionGuard(vocabulary.directionalCues, vocabulary.stopwords),
-        SubSpanGuard(vocabulary.stopwords, vocabulary.qualifierOpeners),
+        DirectionGuard.from(vocabulary),
+        SubSpanGuard.from(vocabulary),
         LexicalDivergenceGuard(stopwords = vocabulary.stopwords),
     )
 
@@ -107,11 +108,7 @@ public object MatchGuards {
     public fun longPrompts(vocabulary: GuardVocabulary): List<MatchGuard> =
         standard(vocabulary).map { guard ->
             if (guard is SubstitutionGuard) {
-                SubstitutionGuard(
-                    stopwords = vocabulary.stopwords,
-                    units = vocabulary.units,
-                    maxTokens = SubstitutionGuard.LONG_PROMPT_MAX_TOKENS,
-                )
+                SubstitutionGuard.from(vocabulary, maxTokens = SubstitutionGuard.LONG_PROMPT_MAX_TOKENS)
             } else {
                 guard
             }
@@ -144,9 +141,10 @@ public object MatchGuards {
     public fun shortQuestions(vocabulary: GuardVocabulary): List<MatchGuard> =
         standard(vocabulary).map { guard ->
             if (guard is SubstitutionGuard) {
-                SubstitutionGuard.withHeadFloor(
-                    stopwords = vocabulary.stopwords,
-                    units = vocabulary.units,
+                SubstitutionGuard.from(
+                    vocabulary,
+                    minTokens = SubstitutionGuard.SHORT_QUESTION_MIN_TOKENS,
+                    headMinTokens = SubstitutionGuard.DEFAULT_MIN_TOKENS,
                 )
             } else {
                 guard
@@ -181,26 +179,39 @@ public object MatchGuards {
         standard(vocabulary).filterNot { it is SubstitutionGuard }
 
     /**
+     * [standard] with [EntityGuard.forgiving], for questions typed by the public.
+     *
+     * People capitalize as they please, so the strict [EntityGuard] reads `Hire` against `hire` as a
+     * swapped name. This chain compares names whatever their case or form.
+     *
+     * **The trade, published rather than implied.** The written splits do not move. On the external
+     * question split it serves 24 more genuine paraphrases out of 2,796 and 20 more wrong answers out of
+     * 2,500. A wrong answer costs more than a model call, so [standard] stays strict and this is a
+     * preset. `PublicQuestionsPresetTest` holds the numbers.
+     */
+    public fun publicQuestions(): List<MatchGuard> = publicQuestions(GuardVocabulary.ENGLISH)
+
+    /** [publicQuestions], reading every marker from [vocabulary]. */
+    public fun publicQuestions(vocabulary: GuardVocabulary): List<MatchGuard> =
+        standard(vocabulary).map { guard ->
+            if (guard is EntityGuard) EntityGuard.forgiving(vocabulary) else guard
+        }
+
+    /**
      * [standard] with the tolerant edges pulled in: prompts must share meaningfully more wording,
      * and a large length gap is enough to refuse on its own.
      *
      * Expect a lower hit rate. That is the trade you are making — every extra rejection is one API
      * call you pay for instead of one wrong answer you ship.
      */
-    public fun strict(): List<MatchGuard> = listOf(
-        NumericGuard(),
-        UnitGuard(),
-        TemporalGuard(),
-        NegationGuard(),
-        AntonymGuard(),
-        EntityGuard(),
-        SubstitutionGuard(),
-        ScopeGuard(),
-        DirectionGuard(),
-        SubSpanGuard(),
-        LexicalDivergenceGuard(minOverlap = 0.35, minTokens = 4),
-        LengthRatioGuard(maxRatio = 4.0),
-    )
+    public fun strict(): List<MatchGuard> = strict(GuardVocabulary.ENGLISH)
+
+    /** [strict], reading every marker from [vocabulary]. */
+    public fun strict(vocabulary: GuardVocabulary): List<MatchGuard> =
+        standard(vocabulary).filterNot { it is LexicalDivergenceGuard } + listOf(
+            LexicalDivergenceGuard(minOverlap = 0.35, minTokens = 4, stopwords = vocabulary.stopwords),
+            LengthRatioGuard(maxRatio = 4.0),
+        )
 
     /**
      * No guards: the similarity threshold decides alone.

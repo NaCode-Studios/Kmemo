@@ -1,5 +1,6 @@
 package dev.kmemo.guard
 
+import dev.kmemo.figures.PublishedFigures
 import dev.kmemo.fixtures.HELD_OUT_CORPUS
 import dev.kmemo.fixtures.ReferenceVerifier
 import dev.kmemo.fixtures.ResponseCorpus
@@ -27,6 +28,30 @@ import kotlin.test.assertTrue
  * *about* the right set, never that it is a good number.
  */
 class VerifierCatchRateTest {
+
+    /** The table `docs/MEASUREMENTS.md` carries. */
+    @Test
+    fun `publish the catch rate`() {
+        val nearMisses = residual(ResponseCorpus.nearMisses)
+        val paraphrases = residual(ResponseCorpus.paraphrases)
+        PublishedFigures.check(
+            id = "verifier.catchRate",
+            command = "./gradlew :kmemo-core:jvmTest --tests '*VerifierCatchRateTest*'",
+            claims = listOf(HELD_OUT_CORPUS, VALIDATION_CORPUS).map { corpus ->
+                val shown = nearMisses.filter { it.pair.split == corpus.name }
+                val kept = paraphrases.filter { it.pair.split == corpus.name }
+                val stopped = shown.count { refuses(it) }
+                val nearLookups = corpus.nearMisses.size * 2.0
+                val paraphraseLookups = corpus.paraphrases.size * 2.0
+                String.format(
+                    Locale.ROOT, "| %s | %d lookups | %d (%.0f%%) | %.3f → **%.3f** | %.3f → **%.3f** |",
+                    corpus.name, shown.size, stopped, 100.0 * stopped / shown.size,
+                    shown.size / nearLookups, (shown.size - stopped) / nearLookups,
+                    kept.size / paraphraseLookups, kept.count { !refuses(it) } / paraphraseLookups,
+                )
+            },
+        )
+    }
 
     @Test
     fun `the recorded verdicts still describe this corpus`() {

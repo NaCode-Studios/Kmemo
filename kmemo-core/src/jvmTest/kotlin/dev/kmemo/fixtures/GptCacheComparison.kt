@@ -1,20 +1,35 @@
 package dev.kmemo.fixtures
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.double
+import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import java.security.MessageDigest
 
-/** One corpus scored by GPTCache, as `tools/gptcache-comparison/compare.py` recorded it. */
+/**
+ * One corpus scored by GPTCache, as `tools/gptcache-comparison/compare.py` recorded it.
+ *
+ * The rates are derived from the counts. The file also carries them rounded, and rounding a rounded
+ * number is how a table comes to say 0.677 for 23 out of 34.
+ */
 data class GptCacheResult(
     val corpus: String,
     val corpusSha256: String,
-    val precision: Double,
-    val recall: Double,
-    val f1: Double,
-    val falseHitRate: Double,
-)
+    val nearMissesServed: Int,
+    val nearMisses: Int,
+    val paraphrasesServed: Int,
+    val paraphrases: Int,
+    /** What the evaluator gave each pair, in corpus order. It serves at [threshold] and above. */
+    val scores: List<Double>,
+    val threshold: Double,
+) {
+    val precision: Double get() = paraphrasesServed.toDouble() / (paraphrasesServed + nearMissesServed)
+    val recall: Double get() = paraphrasesServed.toDouble() / paraphrases
+    val f1: Double get() = 2 * precision * recall / (precision + recall)
+    val falseHitRate: Double get() = nearMissesServed.toDouble() / nearMisses
+}
 
 /**
  * GPTCache's numbers, measured out of band and read back here.
@@ -91,10 +106,12 @@ object GptCacheComparison {
         GptCacheResult(
             corpus = fields.getValue("corpus").jsonPrimitive.content,
             corpusSha256 = fields.getValue("corpusSha256").jsonPrimitive.content,
-            precision = fields.getValue("precision").jsonPrimitive.content.toDouble(),
-            recall = fields.getValue("recall").jsonPrimitive.content.toDouble(),
-            f1 = fields.getValue("f1").jsonPrimitive.content.toDouble(),
-            falseHitRate = fields.getValue("falseHitRate").jsonPrimitive.content.toDouble(),
+            nearMissesServed = fields.getValue("nearMissesServed").jsonPrimitive.int,
+            nearMisses = fields.getValue("nearMisses").jsonPrimitive.int,
+            paraphrasesServed = fields.getValue("paraphrasesServed").jsonPrimitive.int,
+            paraphrases = fields.getValue("paraphrases").jsonPrimitive.int,
+            scores = fields.getValue("scores").jsonArray.map { it.jsonPrimitive.double },
+            threshold = root.getValue("rankThreshold").jsonPrimitive.double,
         )
     }
 }

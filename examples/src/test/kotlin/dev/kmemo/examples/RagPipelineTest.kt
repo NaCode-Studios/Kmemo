@@ -2,6 +2,7 @@ package dev.kmemo.examples
 
 import dev.kmemo.Embedder
 import dev.kmemo.SemanticCache
+import dev.kmemo.figures.PublishedFigures
 import dev.kmemo.guard.MatchGuards
 import dev.kmemo.store.InMemoryStore
 import kotlinx.coroutines.test.runTest
@@ -54,6 +55,30 @@ import kotlin.time.Duration.Companion.minutes
  * different paragraphs.
  */
 class RagPipelineTest {
+
+    /** The table `docs/MEASUREMENTS.md` carries. */
+    @Test
+    fun `publish what a cache removes from a RAG pipeline`() = runTest(timeout = TIMEOUT) {
+        val corpus = corpus()
+            ?: return@runTest PublishedFigures.skipped("rag.pipeline", "tools/rag-corpus/fetch.py has not run")
+        val retrieved = retrieve(corpus)
+        val rows = listOf(
+            "the question, no guards" to run(corpus, retrieved, foldContextIntoKey = false, guarded = false),
+            "the question, guarded" to run(corpus, retrieved, foldContextIntoKey = false, guarded = true),
+            "the question and the retrieved document" to
+                run(corpus, retrieved, foldContextIntoKey = true, guarded = true),
+        ).map { (label, result) ->
+            String.format(
+                Locale.ROOT, "| %s | %,d | %,d | %.0f%% | %d |", label, result.coldCalls, result.warmCalls,
+                100.0 * (result.coldCalls - result.warmCalls) / result.coldCalls, result.falseHits,
+            )
+        }
+        PublishedFigures.check(
+            id = "rag.pipeline",
+            command = "./gradlew :examples:test --tests '*RagPipelineTest*'",
+            claims = rows,
+        )
+    }
 
     @Test
     fun `print what a cache removes from a RAG pipeline`() = runTest(timeout = TIMEOUT) {

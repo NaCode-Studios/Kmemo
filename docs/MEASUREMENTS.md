@@ -4,10 +4,10 @@ Kmemo's argument is that a semantic cache can refuse the wrong answer, and an ar
 worth what its evidence is worth. The README carries the headline figures. This document carries the
 rest: the methodology, the per-axis breakdowns, and the results that came out badly.
 
-Every number here carries the command that produces it, and every one this build can render is
-recorded in [figures.json](figures.json) with the exact line the document must contain, so a
-measurement that moves fails a build until the prose is edited. [CORPUS.md](CORPUS.md) describes the
-labelled data and the rules that keep it honest.
+Every table here is written by the test under it: the test renders the rows, records them in
+[figures.json](figures.json), and fails when this page says anything else. The sentences around the tables
+are still written by people. [CORPUS.md](CORPUS.md) describes the labelled data and the rules that keep it
+honest.
 
 ## The guard chain, per corpus
 
@@ -28,7 +28,7 @@ kind of number and a table that prints them in one column says they are.
 | tuned | in-sample, not evidence | in-sample, not evidence |
 | held-out | 71% ±9 (61/86) | 88% ±10 (37/42) |
 | validation | 68% ±9 (69/102) | 88% ±9 (45/51) |
-| qqp | 65% ±2 (1634/2500) | 79% ±2 (2205/2796) |
+| qqp | 65% ±2 (1634/2500) | 79% ±1 (2219/2796) |
 | external | 14% ±1 (647/4464) | 79% ±1 (2807/3536) |
 
 Guard-only: no `Verifier` is in the loop, so these describe the free lexical layer rather than the cache
@@ -68,8 +68,8 @@ On the two blind splits:
 | temporal | 2 | 1 | 0 | 0 |
 | negation | 30 | 25 | 0 | 0 |
 | antonym | 8 | 4 | 0 | 0 |
-| entity | 1,003 | 215 | 524 | 511 |
-| substitution | 1,192 | 339 | 42 | 38 |
+| entity | 1,003 | 214 | 524 | 511 |
+| substitution | 1,193 | 339 | 42 | 38 |
 | scope | 0 | 0 | 0 | 0 |
 | direction | 2 | 2 | 26 | 26 |
 | sub-span | 94 | 75 | 39 | 33 |
@@ -121,17 +121,19 @@ an empirical one, and no reasoning about the guard produces it.
 
 So it was measured, on the splits nobody here can tune.
 
-| Split | Standing | minTokens 4 | minTokens 3 | 3, first position exempt |
-| --- | --- | --- | --- | --- |
-| tuned | in-sample | 76 caught, 46 kept | 76, 45 | 76, 46 |
-| held-out | retired | 61, 37 | 65, 37 | 64, 37 |
-| validation | retired | 69, 45 | 84, 44 | 81, 45 |
-| qqp | blind | 1,634, 2,205 | 1,711, 2,142 | 1,699, 2,169 |
-| external | blind | 647, 2,807 | 647, 2,807 | 647, 2,807 |
+| Split | minTokens 4 | minTokens 3 | 3, first position exempt |
+| --- | --- | --- | --- |
+| tuned | 76, 46 | 76, 45 | 76, 46 |
+| held-out | 61, 37 | 65, 37 | 64, 37 |
+| validation | 69, 45 | 84, 44 | 81, 45 |
+| qqp | 1,634, 2,219 | 1,711, 2,165 | 1,699, 2,187 |
+| external | 647, 2,807 | 647, 2,807 | 647, 2,807 |
+
+Each cell is near misses caught, then paraphrases kept.
 
 **Three is a trade, not a gain, and the trade is worse than one already declined.** It buys 77 catches
-on the question split and pays 63 paraphrases for them, and costs the tuned split a paraphrase it has
-never lost. That ratio is 1.2 to 1, against the 2.9 to 1 this project refused for `WordOrderGuard` in
+on the question split and pays 54 paraphrases for them, and costs the tuned split a paraphrase it has
+never lost. That ratio is 1.4 to 1, against the 2.9 to 1 this project refused for `WordOrderGuard` in
 `2.2.0`. The floor stays at four.
 
 The validation column is why M54 came first. Read there alone, the change looks like fourteen points of
@@ -145,10 +147,10 @@ applies the old floor only to a difference in the first content word:
 
 | Split | Near misses caught | Paraphrases kept |
 | --- | --- | --- |
-| qqp | 1634 → 1699 | 2205 → 2169 |
+| qqp | 1634 → 1699 | 2219 → 2187 |
 
 Free on the tuned split, three and twelve extra catches on the two retired splits for no paraphrase at
-all, and on external questions sixty-five wrong answers stopped for thirty-six extra API calls.
+all, and on external questions sixty-five wrong answers stopped for thirty-two extra API calls.
 `MatchGuards.shortQuestions()` is the chain that opts in and `standard()` is untouched, because whether
 that trade is worth it is a question about a domain rather than about a corpus.
 
@@ -156,44 +158,221 @@ that trade is worth it is a question about a domain rather than about a corpus.
 ./gradlew :kmemo-core:jvmTest --tests '*SubstitutionFloorTest*'
 ```
 
-## Against a threshold-only cache, and against GPTCache
+## Against a tuned threshold
 
-Every configuration is handed the same candidate pair and asked only whether to serve it, which controls
-for the embedding model more tightly than matching embedders would.
+The alternative to a guard is a better threshold, so the comparison has to give the threshold its best
+chance. Each model below gets the threshold that keeps exactly as many genuine paraphrases as the guards
+keep, chosen with the answers in view, which is more than a deployment can do. The remaining columns are
+the share of near misses each side stops at that price.
 
-| Corpus | Configuration | Precision | Recall | F1 | False-hit rate |
+| Split | Paraphrases kept by both | Guards | bge-small | MiniLM | langcache |
 | --- | --- | --- | --- | --- | --- |
-| held-out | threshold-only | 0.328 | 1.000 | 0.494 | **1.000** |
-| held-out | `standard()` | 0.597 | 0.881 | 0.712 | **0.291** |
-| held-out | `strict()` | 0.589 | 0.786 | 0.673 | **0.267** |
-| held-out | GPTCache `OnnxModelEvaluation` | 0.513 | 0.476 | 0.494 | **0.221** |
-| validation | threshold-only | 0.333 | 1.000 | 0.500 | **1.000** |
-| validation | `standard()` | 0.577 | 0.882 | 0.698 | **0.324** |
-| validation | `strict()` | 0.544 | 0.725 | 0.622 | **0.304** |
-| validation | GPTCache `OnnxModelEvaluation` | 0.676 | 0.451 | 0.541 | **0.108** |
+| held-out | 88% | 71% | 14% | 16% | 24% |
+| validation | 88% | 68% | 41% | 31% | 64% |
+| qqp | 79% | 65% | 81% | 74% | 95% |
+| external | 79% | 14% | 30% | 34% | 48% |
 
-The false-hit rate is the share of near misses that were served. A threshold-only cache serves all of
-them, which is not a straw man: it is what every "add a semantic cache" tutorial builds.
+The models are `BAAI/bge-small-en-v1.5`, `sentence-transformers/all-MiniLM-L6-v2` and
+`redis/langcache-embed-v1`, the default of the semantic cache in Spring AI. That last one was trained on
+Quora Question Pairs, so its `qqp` cell says nothing about questions it has not seen.
 
-**Against GPTCache the result is a trade, not a win.** Its ONNX cross-encoder serves fewer near misses
-than `standard()` on both splits, so it is the stricter filter. It buys that by refusing more than half
-the genuine paraphrases it is shown, where `standard()` keeps 88%, so the cache does roughly half the
-work. Which of those you want depends on what a wrong answer costs you.
+The result has two halves. On prompts that differ by one term, which is how the written splits were
+built, the guards stop up to five times what the best threshold does. On questions typed by the public and
+on PAWS, a tuned threshold stops more than the guards do alone. A fixed chain is therefore the right
+default for one kind of traffic and the wrong one for another, and which kind you have cannot be read off
+a table here. The next section is what to do about it.
 
-Two notes on that row. GPTCache's *default* evaluator is `SearchDistanceEvaluation`, which scores the
-vector distance retrieval already produced: that is the threshold-only row under another name, and
-re-running it would measure the embedding model rather than the cache. And cross-runtime latency is
-deliberately absent, because a JVM against Python wall-clock figure compares runtimes while appearing to
-compare caches.
+The similarities are computed once by [tools/embedder-similarities](../tools/embedder-similarities) and
+committed, one number per pair, so that checking this needs no model.
+
+```bash
+./gradlew :kmemo-core:jvmTest --tests '*ThresholdBaselineTest*'
+```
+
+## Choosing the threshold and the guards together
+
+`PolicyCalibrator` takes labelled pairs and the share of wrong answers you accept among those served. It
+starts from every guard, drops the ones that cost more hits than they are worth on your pairs, picks the
+threshold beside them, and then measures the result on pairs that had no part in the choice. Every number
+below is from that second half.
+
+| Pairs | Embedder | Budget | Threshold alone | Every guard | Chosen together |
+| --- | --- | --- | --- | --- | --- |
+| written | bge-small-en-v1.5 | 30% | none | 72% reused, 31% wrong | 76% reused, 33% wrong |
+| written | all-MiniLM-L6-v2 | 30% | none | 70% reused, 29% wrong | 76% reused, 27% wrong |
+| written | langcache-embed-v1 | 30% | none | 63% reused, 17% wrong | 63% reused, 17% wrong |
+| qqp | bge-small-en-v1.5 | 10% | 59% reused, 10% wrong | 56% reused, 10% wrong | 62% reused, 10% wrong |
+| qqp | all-MiniLM-L6-v2 | 10% | 40% reused, 10% wrong | 49% reused, 9% wrong | 51% reused, 9% wrong |
+| qqp | langcache-embed-v1 | 10% | 92% reused, 9% wrong | 74% reused, 9% wrong | 92% reused, 10% wrong |
+| qqp | bge-small-en-v1.5 | 20% | 82% reused, 20% wrong | 74% reused, 19% wrong | 81% reused, 20% wrong |
+| qqp | all-MiniLM-L6-v2 | 20% | 73% reused, 21% wrong | 74% reused, 19% wrong | 80% reused, 20% wrong |
+| qqp | langcache-embed-v1 | 20% | 99% reused, 18% wrong | 78% reused, 19% wrong | 98% reused, 19% wrong |
+| external | bge-small-en-v1.5 | 30% | 11% reused, 30% wrong | 9% reused, 29% wrong | 11% reused, 29% wrong |
+| external | all-MiniLM-L6-v2 | 30% | 14% reused, 28% wrong | 13% reused, 29% wrong | 15% reused, 30% wrong |
+| external | langcache-embed-v1 | 30% | 30% reused, 27% wrong | 19% reused, 26% wrong | 31% reused, 27% wrong |
+
+`written` is the held-out and validation splits together. "None" means that no threshold met the budget.
+
+No row is a large win over both alternatives. What the table shows is that neither alternative is safe to
+pick blind: a threshold alone cannot meet the budget on the first population at all, every guard costs 18
+points of reuse on the second with one of the models, and the choice made from data stays within a point
+or two of whichever is better.
+
+The budgets are large because these pairs are hard on purpose: half to two thirds of them are near misses,
+where ordinary traffic has a few per cent. They are not the share of wrong answers a deployment would see.
+PAWS shows the limit in the other direction. At 30% wrong, nothing here reuses even a third of the genuine
+paraphrases, and that needs a `Verifier`.
+
+```bash
+./gradlew :kmemo-core:jvmTest --tests '*PolicyMeasurementTest*'
+```
+
+## On a stream of prompts, per lookup
+
+Everything above is about pairs, and callers do not send pairs. How often one of them gets a wrong answer
+also depends on how often two confusable prompts meet, and on what is in the cache when they do. So here
+two public streams of ten thousand prompts are replayed in order through `TrafficReplay`, which makes the
+decisions the cache makes. The first half fills the cache and the second half is measured.
+
+`search` is real search engine queries, a few words each. `arena` is prompts written to chat models, each
+followed by rewordings of it. [The fetch script's README](../tools/stream-corpus/README.md) says where they
+come from and what their labels are worth. The embedder is bge-small-en-v1.5.
+
+| Stream | Setting | Reused | Wrong, of the answers served | Wrong, per 1,000 prompts |
+| --- | --- | --- | --- | --- |
+| `search` | 0.90 alone | 43% | 47% | 127 |
+| `search` | 0.90, every guard | 36% | 45% | 96 |
+| `search` | 0.95 alone | 23% | 28% | 29 |
+| `search` | 0.95, every guard | 19% | 27% | 23 |
+| `search` | calibrated, at most 30% wrong | 20% | 27% | 24 |
+| `arena` | 0.90 alone | 81% | 9% | 65 |
+| `arena` | 0.90, every guard | 67% | 8% | 51 |
+| `arena` | 0.95 alone | 59% | 8% | 40 |
+| `arena` | 0.95, every guard | 49% | 8% | 35 |
+| `arena` | calibrated, at most 15% wrong | 80% | 9% | 65 |
+
+"Reused" is the share of the prompts an earlier answer could have served that got one. Exact repeats are
+left out of it, because any cache answers those.
+
+The guards do not earn their place on either stream. On `search` they do about what a slightly higher
+threshold does. On `arena` they refuse a sixth of the good answers and the share of wrong ones hardly
+moves. Prompts that differ by one amount or one name are what the guards are for, and these streams have
+few of them.
+
+A fixed threshold does no better, because the two streams want opposite ones: 0.90 is right for `arena`
+and serves almost as many wrong answers as right ones on `search`. The calibrated rows had 300 labelled
+pairs from the first half to go on and no other hint. On `search` they come out strict and on `arena` they
+drop most of the guards and lower the threshold. Each is the middle of twenty draws of 300 pairs. The upper
+bound the report gave before anything was served held for the second half in 20 of the 20 on `search` and
+20 of the 20 on `arena`.
+
+Read the `arena` error as a ceiling. Its labels contradict themselves: of the prompts that repeat an
+earlier one but for case and punctuation, 46 of 490 are filed under a different answer. That is as large as
+the error in the table, so this stream says what a setting costs in reuse and cannot say how often a good
+setting is wrong.
+
+The error also falls as the cache fills, since at first the right answer is often not there yet and a wrong
+one is the nearest thing. A sample from the start of a log therefore overstates it.
+
+```bash
+python tools/stream-corpus/fetch.py
+./gradlew :kmemo-core:jvmTest --tests '*TrafficMeasurementTest*'
+```
+
+## A preset for questions typed by the public
+
+`entity` refuses when each prompt names something the other does not, and it reads a name as written. On
+Quora questions outside every published split, four out of five of the pairs it refused alone were
+genuine paraphrases: people type `Hire` and `hire`, `India` and `Indian`.
+`MatchGuards.publicQuestions()` compares names whatever their case or ending.
+
+| Split | Near misses caught | Paraphrases kept |
+| --- | --- | --- |
+| qqp | 1634 → 1614 | 2219 → 2243 |
+| external | 647 → 551 | 2807 → 2897 |
+
+It changes nothing on the three written splits. It does give up catches on both external ones, so it is a
+preset rather than the default: a floor in this repository only moves up.
+
+`substitution` had the same problem with words that mean the same thing in a question, `best` and
+`greatest` for one. Treating thirty small groups of generic words as interchangeable recovers fourteen
+paraphrases on `qqp` and loses no catch on any split, so that change is in every preset that runs the
+guard.
+
+```bash
+./gradlew :kmemo-core:jvmTest --tests '*PublicQuestionsPresetTest*'
+```
+
+## In front of two caches somebody else ships
+
+Both caches are handed the same pair, `a` arriving while `b` is cached, and asked only whether to serve it.
+Then the same thing with the guards asked first.
+
+| Corpus | Configuration | Wrong answers served | Right answers served | Precision |
+| --- | --- | --- | --- | --- |
+| held-out | GPTCache | 19 of 86 | 20 of 42 | 0.51 |
+| held-out | GPTCache, with the guards | 9 of 86 | 19 of 42 | 0.68 |
+| held-out | Spring AI | 23 of 86 | 21 of 42 | 0.48 |
+| held-out | Spring AI, with the guards | 6 of 86 | 19 of 42 | 0.76 |
+| validation | GPTCache | 11 of 102 | 23 of 51 | 0.68 |
+| validation | GPTCache, with the guards | 5 of 102 | 21 of 51 | 0.81 |
+| validation | Spring AI | 18 of 102 | 32 of 51 | 0.64 |
+| validation | Spring AI, with the guards | 6 of 102 | 30 of 51 | 0.83 |
+
+Precision is the share of the served answers that were right. The guards remove between half and three
+quarters of the wrong answers either cache serves and cost at most two right ones. Both splits are
+[retired](CORPUS.md#retirement-and-why-two-splits-are-in-it), so expect less on text the guards were not
+built around: [the two streams](#on-a-stream-of-prompts-per-lookup) show how much less.
+
+GPTCache is 0.1.44 with `OnnxModelEvaluation`, its cross-encoder, under its own model and its own threshold.
+What GPTCache uses when you configure nothing is `SearchDistanceEvaluation`, a similarity threshold, and
+[the section on thresholds](#against-a-tuned-threshold) measures those on three models.
+
+Spring AI is the `SemanticCacheAdvisor` of 2.1.1 as it is configured by default: the nearest entry above
+0.95 under `redis/langcache-embed-v1`. That number is not a cosine. The Redis store reports
+`(2 - distance) / 2`, and the distance is one minus the cosine, so the default serves anything above a
+cosine of 0.90. That model was trained on Quora's question pairs, which is why `qqp` is not in this table.
 
 ```bash
 ./gradlew :kmemo-core:jvmTest --tests '*ComparativeBenchmarkTest*'
 ```
 
-The GPTCache row is measured out of band, because GPTCache is a Python package that downloads a model on
-first use and CI is a JVM build. See [tools/gptcache-comparison](../tools/gptcache-comparison). The
-recorded numbers carry the SHA-256 of the corpus files they were taken against, and the build fails if a
-corpus changes without the harness being re-run.
+GPTCache is a Python package that downloads a model, so [a script](../tools/gptcache-comparison) runs it and
+its score for every pair is committed. The build fails when a corpus changes and the script has not been run
+again. Nothing here is timed, because a JVM figure beside a Python one compares runtimes.
+
+## German, Spanish and French
+
+The guards read word lists, and there is [a pack per language](../spec/vocabulary). This is what the packs
+are worth on PAWS-X, the PAWS sentences translated by people, which nobody here has read or written. Each
+cell goes from the English lists to the language's own.
+
+| Language | Near misses refused | Paraphrases kept |
+| --- | --- | --- |
+| German | 690 → 89 of 1073 | 339 → 756 of 895 |
+| Spanish | 261 → 269 of 1092 | 718 → 689 of 907 |
+| French | 242 → 247 of 1083 | 723 → 695 of 903 |
+
+German is the one that needs its pack. It capitalizes every noun, so guards that take a capital for a name
+refuse 556 of the 895 paraphrases, and most of what they refuse on the other side is refused for the same
+bad reason. The German pack says that nouns are capitalized, and there the entity guard refuses only when an
+acronym differs or when the nouns are the whole difference between the two prompts.
+
+For Spanish and French the packs do not pay on this corpus: a few more catches, and three paraphrases lost
+in a hundred. They exist for what it does not contain. It was built by moving words around, and in none of
+the three languages does the unit, the temporal or the negation guard fire on it once. What those guards do
+with translated questions is tested on
+[pairs written here](../kmemo-core/src/jvmTest/kotlin/dev/kmemo/guard/LocalizedGuardsTest.kt), which shows
+that they work and not how often.
+
+There is no figure for Italian, because no labelled Italian pairs were found. If your traffic is not in
+English, label some of it and let [the calibrator](#choosing-the-threshold-and-the-guards-together) choose
+which guards stay.
+
+```bash
+python3 tools/language-corpus/fetch.py     # needs pyarrow
+./gradlew :kmemo-core:jvmTest --tests '*LanguagePackTest*'
+```
 
 ## The PAWS target, registered before the attempt
 
@@ -239,10 +418,10 @@ Miami` and `Flights from Miami to New York` differ in nothing any of them can se
 
 | Split | Near misses caught | Paraphrases kept |
 | --- | --- | --- |
-| tuned | 76 → 76 (91.6% → 91.6%) | 46 → 46 (100% → 100%) |
-| held-out | 61 → 61 (70.9% → 70.9%) | 37 → 36 (88.1% → **85.7%**) |
+| tuned | 76 → 76 (91.6% → 91.6%) | 46 → 46 (100.0% → 100.0%) |
+| held-out | 61 → 61 (70.9% → 70.9%) | 37 → 36 (88.1% → 85.7%) |
 | validation | 69 → 70 (67.6% → 68.6%) | 45 → 45 (88.2% → 88.2%) |
-| **external** | 647 → 1,772 (14.5% → **39.7%**) | 2,807 → 2,417 (79.4% → **68.4%**) |
+| external | 647 → 1,772 (14.5% → 39.7%) | 2,807 → 2,417 (79.4% → 68.4%) |
 
 **The target was cleared and the constraint was not.** PAWS rejection reached 39.7%, well past the 25%
 registered, and it was paid for with 390 paraphrases there and one on held-out. That is the boundary case
@@ -287,11 +466,11 @@ that would do this properly.
 descent on the tuned split alone, with the classes balanced because every corpus here is two thirds
 near misses by construction.
 
-| On the external question split | Near misses caught | Paraphrases kept | Per candidate |
-| --- | --- | --- | --- |
-| the lexical chain | 1,634 of 2,500 | 2,205 of 2,796 (79%) | ~20 µs |
-| chain + `slot-order` | 1,634 | 2,205 | ~1 µs added |
-| `learned` alone | 1,964 | 786 of 2,796 (28%) | ~6 µs |
+| On the external question split | Near misses caught | Paraphrases kept |
+| --- | --- | --- |
+| the lexical chain | 1,634 of 2,500 | 2,219 of 2,796 (79%) |
+| chain + `slot-order` | 1,634 of 2,500 | 2,219 of 2,796 (79%) |
+| `learned` alone | 1,964 of 2,500 | 786 of 2,796 (28%) |
 
 **Both fail, and they fail differently.** `slot-order` adds nothing: zero unique catches on 6,964
 blind pairs, because `direction` reaches the same reversals first and the cases it would add are ones
@@ -324,12 +503,12 @@ what that produces.
 | --- | --- | --- |
 | held-out | 61, 37 | 19, 36 |
 | validation | 69, 45 | 21, 51 |
-| qqp | 1,634, 2,205 | 1,271, 2,480 |
+| qqp | 1,634, 2,219 | 1,271, 2,480 |
 | external | 647, 2,807 | 429, 3,258 |
 
 **The veto chain wins on the axis this library is judged on**, and neither dominates. The sum is the
 more conservative decision everywhere: it catches a fifth fewer near misses on the question split and
-keeps ten points more paraphrases. A deployment that wants that trade already has it, by running fewer
+keeps nine points more paraphrases. A deployment that wants that trade already has it, by running fewer
 guards.
 
 Two other things settle it. A sum cannot say which guard fired, so `CacheLookup.Miss` would name its
@@ -370,9 +549,9 @@ term and in prose means a synonym.
 | Split | Near misses caught | Paraphrases kept |
 | --- | --- | --- |
 | tuned (questions) | 76 → 75 | 46 → 46 |
-| held-out (questions) | **61 → 22** | 37 → 38 |
-| validation (questions) | **69 → 27** | 45 → 47 |
-| external, declarative only | 645 → 607 | **2,787 → 3,254** |
+| held-out (questions) | 61 → 22 | 37 → 38 |
+| validation (questions) | 69 → 27 | 45 → 47 |
+| external, declarative only | 645 → 607 | 2,787 → 3,254 |
 
 Twelve paraphrases kept for each catch lost on prose; two thirds of the protection given up for one or
 two on questions. That asymmetry is why it is a preset and `standard()` is untouched.
@@ -383,12 +562,18 @@ two on questions. That asymmetry is why it is a preset and `standard()` is untou
 
 ## What prompt length does to the guards
 
-Most of the gap between the external row and the other three is prompt length, not subject matter. The
-three written splits run from 19 to 85 characters and PAWS runs from 32 to 214. Filing every pair by the
-mean length of its two prompts, `substitution` rejects genuine paraphrases at 0% below 48 characters, 12%
-between 48 and 95, and 15% from 96 characters up. The validation split is 76% shorter than 48 characters
-and PAWS is 69% longer than 96, so the two averages that looked like 4% against 14% were describing
-different lengths. In the one band where they overlap they read 10% and 12%.
+Prompt length explains part of the gap between the external row and the written ones. The written splits
+run from 19 to 85 characters and PAWS runs from 32 to 214. Filing every paraphrase by the mean length of
+its two prompts, this is the share `substitution` refuses:
+
+| Characters | written splits | external |
+| --- | --- | --- |
+| under 48 | 0% (0 of 69) | 0% (0 of 27) |
+| 48 to 95 | 4% (3 of 70) | 12% (128 of 1,071) |
+| 96 and up | none | 15% (370 of 2,438) |
+
+Seventy written pairs in the one band both populations fill are too few to call 4% and 12% different. What
+the external column shows by itself is that the guard refuses more as prompts grow.
 
 The mechanism is the guard's own arithmetic: one differing word out of five is a term somebody swapped,
 one out of forty is a word somebody chose differently, and the guard counts differing positions without
@@ -529,9 +714,9 @@ whatever it retrieved, and the cache sits in front of generation at a threshold 
 
 | Keyed on | Model calls, cold | Model calls, warm | Removed | Wrong answers served |
 | --- | --- | --- | --- | --- |
-| the question, no guards | 2,360 | 0 | **100%** | 12 |
-| the question, guarded | 2,374 | 0 | **100%** | 6 |
-| the question and the retrieved document | 2,380 | 0 | **100%** | **2** |
+| the question, no guards | 2,360 | 0 | 100% | 12 |
+| the question, guarded | 2,374 | 0 | 100% | 6 |
+| the question and the retrieved document | 2,380 | 0 | 100% | 2 |
 
 Two findings, and the second is the more valuable one.
 
@@ -599,14 +784,14 @@ saved per day      = Q × H × C
 false hits per day = Q × H × (near-miss share of your traffic) × false-hit rate
 ```
 
-At 100,000 queries a day, a 40% hit rate and $0.002 a call, the cache saves **$80 a day**. If 5% of those
-hits are near misses rather than paraphrases, a threshold-only cache serves **2,000 wrong answers a day**;
-`standard()` serves about **650**, and `responseAware()` about **600**.
+At 100,000 queries a day, a 40% hit rate and $0.002 a call, the cache saves $80 a day. If 5% of those
+40,000 candidates are near misses that cleared the threshold, `standard()` serves about 650 of the 2,000
+at the validation rate, and `responseAware()` about 600.
 
 The GPTCache row cannot be read off the false-hit rate alone, which is why the saving sits beside it.
-Facing the same 2,000 near-miss lookups its evaluator serves about **220**, a third of `standard()`. But
-it also refuses half the genuine paraphrases, so the $80 falls to about **$41 a day**. Roughly $39 a day
-of extra model calls, and a transformer inference on every candidate, to avoid around 440 wrong answers.
+Facing the same 2,000 near misses its evaluator serves about 220, a third of `standard()`. It also refuses
+half the genuine paraphrases, so the $80 falls to about $41 a day: roughly $39 a day of extra model calls,
+and a transformer inference on every candidate, to avoid around 440 wrong answers.
 
 Whether that trade is acceptable depends on what a wrong answer costs in your domain, which is the one
 input no benchmark can supply. Shadow mode puts *your* traffic on that axis before you serve a single

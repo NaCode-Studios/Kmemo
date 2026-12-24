@@ -6,6 +6,7 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.convert
 import kotlinx.cinterop.usePinned
 import platform.posix.SEEK_END
+import platform.posix.errno
 import platform.posix.fclose
 import platform.posix.fopen
 import platform.posix.fread
@@ -46,7 +47,7 @@ internal actual object RawFile {
     }
 
     actual fun move(from: String, to: String) {
-        rename(from, to)
+        check(rename(from, to) == 0) { "cannot move $from to $to (errno $errno)" }
     }
 
     actual fun delete(path: String) {

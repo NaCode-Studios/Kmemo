@@ -1,6 +1,7 @@
 package dev.kmemo.guard
 
 import dev.kmemo.ConfidenceVerifier
+import dev.kmemo.figures.PublishedFigures
 import dev.kmemo.fixtures.ReferenceVerifier
 import dev.kmemo.fixtures.ResponseCorpus
 import dev.kmemo.fixtures.ResponsePair
@@ -48,6 +49,25 @@ import kotlin.test.assertTrue
  * could not complete still rejects.
  */
 class VerifierGateTest {
+
+    /** The frontier a caller chooses a point on. */
+    @Test
+    fun `publish the confidence frontier`() {
+        val nearScores = residual(ResponseCorpus.nearMisses).mapNotNull { scoreOf(it) }
+        val paraphraseScores = residual(ResponseCorpus.paraphrases).mapNotNull { scoreOf(it) }
+        PublishedFigures.check(
+            id = "verifier.confidence",
+            command = "./gradlew :kmemo-core:jvmTest --tests '*VerifierGateTest*'",
+            claims = listOf(0.05, 0.10, 0.30, 0.50, 0.90).map { threshold ->
+                String.format(
+                    Locale.ROOT, "| %.2f%s | %d of %d | %.0f%% |",
+                    threshold, if (threshold == ConfidenceVerifier.DEFAULT_THRESHOLD) ", the usual default" else "",
+                    nearScores.count { it < threshold }, nearScores.size,
+                    100.0 * paraphraseScores.count { it >= threshold } / paraphraseScores.size,
+                )
+            },
+        )
+    }
 
     /**
      * The gate the first direction would use, from the tuned split alone.

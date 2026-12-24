@@ -29,10 +29,6 @@ internal actual class JournalFile actual constructor(private val path: String) {
     actual fun replace(text: String) {
         val temporary = "$path.compacting"
         RawFile.write(temporary, text.encodeToByteArray(), append = false)
-        // rename over an existing file is atomic on POSIX. On Windows it is not, and the C runtime
-        // refuses it outright, so the old file is removed first and the window between the two is the
-        // price of the platform.
-        RawFile.delete(path)
         RawFile.move(temporary, path)
     }
 
@@ -44,10 +40,9 @@ internal actual class JournalFile actual constructor(private val path: String) {
 /**
  * The four raw file operations, with a signature no platform disagrees about.
  *
- * Everything in it is written twice, once for POSIX and once for Windows, and the two bodies are the
- * same code. That is not an oversight: what differs is the width of the integers the C library declares,
- * which is exactly what cannot be shared, and hiding the difference behind a common signature is the
- * only way to keep the rest of this module written once.
+ * Everything in it is written twice, once for POSIX and once for Windows. Two things differ: the width
+ * of the integers the C library declares, and [move], because the Windows C runtime refuses to rename
+ * over a file that exists. Hiding both behind one signature keeps the rest of this module written once.
  */
 internal expect object RawFile {
 
@@ -57,7 +52,12 @@ internal expect object RawFile {
     /** Writes [bytes], appending to the file or replacing it. */
     fun write(path: String, bytes: ByteArray, append: Boolean)
 
-    /** Renames [from] onto [to]. */
+    /**
+     * Renames [from] onto [to], replacing it in one step.
+     *
+     * Removing [to] first would open a window in which a process that dies has no journal at all, and a
+     * failure here has to be reported, because the caller believes [to] now holds what [from] did.
+     */
     fun move(from: String, to: String)
 
     /** Removes [path]. A no-op when there is nothing there. */

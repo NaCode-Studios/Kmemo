@@ -7,6 +7,7 @@ import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlin.time.Instant
@@ -161,6 +162,54 @@ class FileStorePersistenceTest {
         assertEquals("a", reopened.search("default", floatArrayOf(1f, 0f, 0f), 5).single().entry.id)
     }
 
+    /**
+     * What is written after a tear has to survive the next restart as well. Appended behind the torn
+     * record it would be read as the rest of it, and every write since the crash would be gone.
+     */
+    @Test
+    fun `an entry written after a torn journal was opened survives the next restart`() = runTest {
+        FileStore(path).run {
+            put(entry("a"))
+            put(entry("b", prompt = "a second question", vector = floatArrayOf(0f, 1f, 0f)))
+        }
+        val file = JournalFile(path)
+        val whole = assertNotNull(file.readTextOrNull())
+        file.replace(whole.substring(0, whole.length - 12))
+
+        FileStore(path).put(entry("c", prompt = "a third question", vector = floatArrayOf(0f, 0f, 1f)))
+
+        val reopened = FileStore(path)
+        assertEquals(2, reopened.size())
+        assertEquals("c", reopened.search("default", floatArrayOf(0f, 0f, 1f), 5).first().entry.id)
+    }
+
+    /** A torn journal is rewritten, so a path that names something else must not be taken for one. */
+    @Test
+    fun `a file that is not a journal is refused and left as it was`() = runTest {
+        val file = JournalFile(path)
+        for (content in listOf("Shopping list: milk", "{}", "Paris, 3 May", "\n")) {
+            file.replace(content)
+
+            assertFailsWith<IllegalStateException> { FileStore(path).put(entry("a")) }
+
+            assertEquals(content, file.readTextOrNull())
+        }
+    }
+
+    @Test
+    fun `a journal torn in its very first record opens empty and is usable`() = runTest {
+        FileStore(path).put(entry("a"))
+        val file = JournalFile(path)
+        val whole = assertNotNull(file.readTextOrNull())
+        for (length in listOf(1, 2, 3, whole.length - 1)) {
+            file.replace(whole.substring(0, length))
+
+            FileStore(path).put(entry("b"))
+
+            assertEquals(1, FileStore(path).size(), "torn after $length characters")
+        }
+    }
+
     @Test
     fun `compaction rewrites the journal without changing what it holds`() = runTest {
         // A threshold of two forces a compaction after the third write rather than after a hundred
@@ -168,14 +217,12 @@ class FileStorePersistenceTest {
         val store = FileStore(path, compactAfter = 2)
         repeat(5) { store.put(entry("id$it", prompt = "question $it", vector = floatArrayOf(it + 1f, 0f, 0f))) }
 
-        val text = assertNotNull(JournalFile(path).readTextOrNull())
-        val reopened = FileStore(path)
+        store.remove("id0")
+        store.remove("id1")
 
-        assertEquals(5, reopened.size())
-        assertTrue(
-            text.length < 5 * text.length / 4,
-            "a compacted journal holds one record per live entry rather than one per write",
-        )
+        val journal = Journal.decode(assertNotNull(JournalFile(path).readTextOrNull()))
+        assertEquals(3, journal.records.size, "a compacted journal holds one record per live entry")
+        assertEquals(3, FileStore(path).size())
     }
 
     @Test

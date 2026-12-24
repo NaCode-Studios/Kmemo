@@ -1,9 +1,8 @@
-# The retrieval corpus: a pipeline somebody else assembled
+# The retrieval corpus
 
-Every other number this repository publishes comes from a benchmark it wrote for itself. The hit rate,
-the false-hit rate and the guard costs are all measured against corpora chosen to exercise the guards.
-None of them answers the question a reader arrives with: on a retrieval-augmented pipeline, how much does
-this actually remove, and what does it get wrong.
+The guard corpora say how often a guard is right about a pair of prompts. They do not say how many model
+calls a cache removes from a retrieval-augmented pipeline, or how many of the answers it reuses there are
+wrong. That takes documents, questions about them, and a known answer to each question.
 
 `fetch.py` downloads the corpus that question needs.
 

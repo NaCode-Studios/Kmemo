@@ -2,16 +2,20 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
+    alias(libs.plugins.dokka)
+    alias(libs.plugins.maven.publish)
 }
 
-// Multiplatform since M30, and for the reason M30 exists. `kmemo-core` builds for ten targets and
-// `InMemoryStore` was the only store that followed it, so the contract only ever had JVM adapters to
-// hold and a JVM module was enough. A store that claims iOS and Wasm has to be held to the same
-// contract *on* iOS and Wasm, or it is a store that will serve a wrong answer on a phone first.
+// The conformance suite for a store. It is published because `CacheStore` is a public interface: a store
+// written outside this repository needs a way to find out whether it is correct, and that takes one test
+// dependency:
 //
-// The JVM variant is unchanged for every existing consumer: `testImplementation(project(":kmemo-store-tck"))`
-// from a JVM module resolves it exactly as before.
+//     testImplementation("io.github.nacode-studios:kmemo-store-tck:<version>")
+//
+// It builds for every target kmemo-core has. A store that claims iOS or Wasm is held to the contract on
+// iOS and Wasm, or it serves its first wrong answer on a phone.
 kotlin {
+    explicitApi()
     compilerOptions {
         allWarningsAsErrors.set(true)
     }
@@ -55,5 +59,47 @@ kotlin {
     }
 }
 
-// Not published and not tracked by the binary-compatibility-validator (see the root build): this is
-// test-support code, exercised in-repo by kmemo-core and by every store adapter.
+mavenPublishing {
+    publishToMavenCentral(automaticRelease = true)
+
+    configure(
+        com.vanniktech.maven.publish.KotlinMultiplatform(
+            javadocJar = com.vanniktech.maven.publish.JavadocJar.Dokka("dokkaGeneratePublicationHtml"),
+            sourcesJar = true,
+        ),
+    )
+
+    if (providers.gradleProperty("signingInMemoryKey").isPresent) {
+        signAllPublications()
+    }
+
+    coordinates("io.github.nacode-studios", "kmemo-store-tck", version.toString())
+    pom {
+        name.set("Kmemo Store TCK")
+        description.set(
+            "A conformance suite for custom CacheStores in Kmemo, the semantic cache for LLM calls: " +
+                "ordering, scopes, tags, expiry and concurrent writers, on the JVM, iOS, macOS, Linux, " +
+                "Windows, JS and WasmJS.",
+        )
+        inceptionYear.set("2026")
+        url.set("https://github.com/NaCode-Studios/Kmemo")
+        licenses {
+            license {
+                name.set("The Apache License, Version 2.0")
+                url.set("https://www.apache.org/licenses/LICENSE-2.0.txt")
+            }
+        }
+        developers {
+            developer {
+                id.set("NaCode-Studios")
+                name.set("NaCode Studios")
+                url.set("https://github.com/NaCode-Studios")
+            }
+        }
+        scm {
+            url.set("https://github.com/NaCode-Studios/Kmemo")
+            connection.set("scm:git:https://github.com/NaCode-Studios/Kmemo.git")
+            developerConnection.set("scm:git:ssh://git@github.com/NaCode-Studios/Kmemo.git")
+        }
+    }
+}

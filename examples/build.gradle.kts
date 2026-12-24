@@ -13,12 +13,24 @@ kotlin {
     }
 }
 
+// The tests here publish figures too, and hand them over the same way the ones in kmemo-core do.
+kotlin.sourceSets.test {
+    kotlin.srcDir(rootProject.file("kmemo-core/src/jvmTest/kotlin/dev/kmemo/figures"))
+}
+
 // A runnable demo, not a published library.
 dependencies {
     implementation(project(":kmemo-core"))
-    // The optional persistent-store path (KMEMO_REDIS_URL); the demo runs in-memory without it.
+    implementation(project(":kmemo-embedder-local"))
+    // What the samples in the README use, which are compiled here.
+    implementation(project(":kmemo-micrometer"))
+    implementation(project(":kmemo-slf4j"))
+    // The optional persistent store (KMEMO_REDIS_URL); the demo keeps its entries in memory without it.
     implementation(project(":kmemo-store-redis"))
     implementation(libs.kotlinx.coroutines.core)
+
+    // Quiet on purpose: the demo's output is the point of it.
+    runtimeOnly(libs.slf4j.nop)
 
     testImplementation(libs.kotlin.test)
     testImplementation(libs.kotlinx.coroutines.test)
@@ -51,6 +63,18 @@ tasks.test {
         "kmemo.ragCorpus.required",
         providers.gradleProperty("ragCorpusRequired").getOrElse("false"),
     )
+    systemProperty("kmemo.version", version.toString())
+    systemProperty("kmemo.updateGuardSpec", providers.gradleProperty("updateGuardSpec").getOrElse("false"))
+    // Read by path, which Gradle cannot see: without these a corpus fetched again, or a document edited,
+    // would leave the previous result standing in the build cache.
+    inputs.files(rootProject.layout.buildDirectory.file("rag-corpus/squad-dev.json"))
+        .withPropertyName("retrievalCorpus")
+        .withPathSensitivity(PathSensitivity.NONE)
+        .optional()
+    inputs.files(rootProject.files("README.md", "examples/README.md", "docs/MEASUREMENTS.md", "docs/figures.json"))
+        .withPropertyName("publishedDocuments")
+        .withPathSensitivity(PathSensitivity.RELATIVE)
+    outputs.dir(layout.buildDirectory.dir("figures")).withPropertyName("measuredFigures").optional()
     testLogging {
         events("passed", "skipped", "failed")
         exceptionFormat = TestExceptionFormat.FULL

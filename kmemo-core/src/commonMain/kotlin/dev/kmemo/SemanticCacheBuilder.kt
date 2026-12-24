@@ -1,5 +1,6 @@
 package dev.kmemo
 
+import dev.kmemo.calibration.CalibratedPolicy
 import dev.kmemo.guard.MatchGuard
 import dev.kmemo.guard.MatchGuards
 import dev.kmemo.store.InMemoryStore
@@ -108,6 +109,17 @@ public class SemanticCacheBuilder(private val embedder: Embedder) {
 
     /** @see SemanticCache */
     public var requireTenant: Boolean = false
+
+    /**
+     * Runs the threshold and the guards a [dev.kmemo.calibration.PolicyCalibrator] chose together.
+     *
+     * One call for both, because they are one choice: the threshold was picked for these guards, and
+     * beside others it is a number for a different cache.
+     */
+    public fun use(policy: CalibratedPolicy) {
+        threshold = policy.threshold
+        guards = policy.guards
+    }
 
     /** Constructs the [SemanticCache] from the current settings. */
     public fun build(): SemanticCache = SemanticCache(

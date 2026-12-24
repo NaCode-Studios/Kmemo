@@ -123,6 +123,6 @@ class QqpCorpusTest {
         // nothing here is stochastic, the guards are pure and the dataset is pinned to a commit, so
         // any movement at all is a real change somebody should have to look at. They only move up.
         private const val QQP_NEAR_MISS_FLOOR = 1634
-        private const val QQP_PARAPHRASE_FLOOR = 2205
+        private const val QQP_PARAPHRASE_FLOOR = 2219
     }
 }

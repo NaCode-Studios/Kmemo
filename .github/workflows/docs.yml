@@ -27,13 +27,16 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v5
+        uses: actions/setup-java@v6
         with:
           java-version: "17"
           distribution: temurin
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+
+      - name: Fetch the build's plugins
+        run: .github/scripts/fetch-plugins.sh
 
       - name: Generate API docs (Dokka, HTML)
         run: ./gradlew dokkaGenerate --no-daemon --stacktrace

@@ -484,8 +484,8 @@ public final class dev/kmemo/SemanticCache {
 	public synthetic fun <init> (Ldev/kmemo/Embedder;Ldev/kmemo/CacheStore;DLjava/util/List;Ldev/kmemo/Verifier;Lkotlin/time/Duration;IZLdev/kmemo/EmbedFailurePolicy;ILkotlin/time/Duration;Ljava/util/List;Lkotlinx/coroutines/CoroutineScope;ILkotlin/time/Clock;Ldev/kmemo/CachePolicy;ILkotlin/time/Duration;Ljava/util/Map;Ljava/util/List;Ldev/kmemo/CandidateReranker;Ljava/lang/Double;Ldev/kmemo/AdaptiveThresholds;Ljava/util/Map;Ldev/kmemo/AdmissionPolicy;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun clear (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun clear$default (Ldev/kmemo/SemanticCache;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
-	public final fun explain (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
-	public static synthetic fun explain$default (Ldev/kmemo/SemanticCache;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun explain (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun explain$default (Ldev/kmemo/SemanticCache;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun forTenant (Ljava/lang/String;)Ldev/kmemo/TenantedCache;
 	public final fun get (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun get$default (Ldev/kmemo/SemanticCache;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -570,6 +570,7 @@ public final class dev/kmemo/SemanticCacheBuilder {
 	public final fun setVerifierTimeout-BwNAW2A (Lkotlin/time/Duration;)V
 	public final fun setWriteBehindCapacity (I)V
 	public final fun setWriteBehindScope (Lkotlinx/coroutines/CoroutineScope;)V
+	public final fun use (Ldev/kmemo/calibration/CalibratedPolicy;)V
 }
 
 public final class dev/kmemo/SemanticCacheBuilderKt {
@@ -607,7 +608,9 @@ public final class dev/kmemo/StreamReplay : java/lang/Enum {
 public final class dev/kmemo/TenantedCache {
 	public final fun clear (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun clear$default (Ldev/kmemo/TenantedCache;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun explain (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun explain (Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun explain$default (Ldev/kmemo/TenantedCache;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun explain$default (Ldev/kmemo/TenantedCache;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun get (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun get$default (Ldev/kmemo/TenantedCache;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
@@ -688,6 +691,19 @@ public final class dev/kmemo/WarmEntry {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/kmemo/calibration/Alternative {
+	public fun <init> (DLdev/kmemo/calibration/PolicyOutcome;)V
+	public final fun getMeasured ()Ldev/kmemo/calibration/PolicyOutcome;
+	public final fun getThreshold ()D
+}
+
+public final class dev/kmemo/calibration/CalibratedPolicy {
+	public fun <init> (DLjava/util/List;)V
+	public final fun getGuards ()Ljava/util/List;
+	public final fun getThreshold ()D
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/kmemo/calibration/CalibrationReport {
 	public fun <init> (IIILjava/util/List;Ldev/kmemo/calibration/ThresholdOutcome;Ldev/kmemo/calibration/ThresholdOutcome;Ldev/kmemo/calibration/ThresholdOutcome;)V
 	public final fun component1 ()I
@@ -712,6 +728,55 @@ public final class dev/kmemo/calibration/CalibrationReport {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/kmemo/calibration/GuardEvidence {
+	public fun <init> (Ljava/lang/String;ZII)V
+	public final fun getGuard ()Ljava/lang/String;
+	public final fun getKept ()Z
+	public final fun getRefusedCorrect ()I
+	public final fun getRefusedWrong ()I
+}
+
+public final class dev/kmemo/calibration/PolicyCalibrator {
+	public static final field Companion Ldev/kmemo/calibration/PolicyCalibrator$Companion;
+	public static final field DEFAULT_HELD_OUT D
+	public fun <init> (Ldev/kmemo/Embedder;Ljava/util/List;)V
+	public synthetic fun <init> (Ldev/kmemo/Embedder;Ljava/util/List;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun calibrate (Ljava/util/List;DDILkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun calibrate$default (Ldev/kmemo/calibration/PolicyCalibrator;Ljava/util/List;DDILkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
+public final class dev/kmemo/calibration/PolicyCalibrator$Companion {
+	public final fun choose (Ljava/util/List;Ljava/util/List;DDI)Ldev/kmemo/calibration/PolicyReport;
+	public static synthetic fun choose$default (Ldev/kmemo/calibration/PolicyCalibrator$Companion;Ljava/util/List;Ljava/util/List;DDIILjava/lang/Object;)Ldev/kmemo/calibration/PolicyReport;
+}
+
+public final class dev/kmemo/calibration/PolicyOutcome {
+	public fun <init> (IIII)V
+	public final fun getMatching ()I
+	public final fun getPairs ()I
+	public final fun getRecall ()D
+	public final fun getServed ()I
+	public final fun getServedCorrect ()I
+	public final fun getServedWrong ()I
+	public final fun getWrongShare ()D
+	public final fun getWrongShareHigh ()D
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kmemo/calibration/PolicyReport {
+	public fun <init> (DLdev/kmemo/calibration/CalibratedPolicy;Ldev/kmemo/calibration/PolicyOutcome;Ldev/kmemo/calibration/PolicyOutcome;Ldev/kmemo/calibration/Alternative;Ldev/kmemo/calibration/Alternative;Ljava/util/List;)V
+	public final fun getAllGuards ()Ldev/kmemo/calibration/Alternative;
+	public final fun getChosenOn ()Ldev/kmemo/calibration/PolicyOutcome;
+	public final fun getConfirmsBudget ()Z
+	public final fun getGuards ()Ljava/util/List;
+	public final fun getMaxWrongShare ()D
+	public final fun getMeasured ()Ldev/kmemo/calibration/PolicyOutcome;
+	public final fun getMeetsBudget ()Z
+	public final fun getPolicy ()Ldev/kmemo/calibration/CalibratedPolicy;
+	public final fun getThresholdOnly ()Ldev/kmemo/calibration/Alternative;
+	public final fun summary ()Ljava/lang/String;
+}
+
 public final class dev/kmemo/calibration/PromptPair {
 	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;)V
 	public synthetic fun <init> (Ljava/lang/String;Ljava/lang/String;ZLjava/lang/String;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
@@ -726,6 +791,41 @@ public final class dev/kmemo/calibration/PromptPair {
 	public final fun getB ()Ljava/lang/String;
 	public final fun getLabel ()Ljava/lang/String;
 	public final fun getShouldMatch ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kmemo/calibration/ReplayOutcome {
+	public final fun getHitRate ()D
+	public final fun getHits ()Ljava/util/List;
+	public final fun getLookups ()I
+	public final fun getRefusedBy ()Ljava/util/Map;
+	public final fun getRepeats ()I
+	public final fun getThreshold ()D
+	public fun toString ()Ljava/lang/String;
+	public final fun wrongRate (D)D
+}
+
+public final class dev/kmemo/calibration/ReplayedPair {
+	public fun <init> (ILjava/lang/String;ILjava/lang/String;D)V
+	public final fun getCached ()Ljava/lang/String;
+	public final fun getCachedIndex ()I
+	public final fun getPrompt ()Ljava/lang/String;
+	public final fun getPromptIndex ()I
+	public final fun getSimilarity ()D
+	public final fun labelled (Z)Ldev/kmemo/calibration/ScoredPromptPair;
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class dev/kmemo/calibration/ScoredPromptPair {
+	public fun <init> (Ldev/kmemo/calibration/PromptPair;D)V
+	public final fun component1 ()Ldev/kmemo/calibration/PromptPair;
+	public final fun component2 ()D
+	public final fun copy (Ldev/kmemo/calibration/PromptPair;D)Ldev/kmemo/calibration/ScoredPromptPair;
+	public static synthetic fun copy$default (Ldev/kmemo/calibration/ScoredPromptPair;Ldev/kmemo/calibration/PromptPair;DILjava/lang/Object;)Ldev/kmemo/calibration/ScoredPromptPair;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getPair ()Ldev/kmemo/calibration/PromptPair;
+	public final fun getSimilarity ()D
 	public fun hashCode ()I
 	public fun toString ()Ljava/lang/String;
 }
@@ -766,6 +866,25 @@ public final class dev/kmemo/calibration/ThresholdOutcome {
 	public fun toString ()Ljava/lang/String;
 }
 
+public final class dev/kmemo/calibration/TrafficReplay {
+	public static final field Companion Ldev/kmemo/calibration/TrafficReplay$Companion;
+	public static final field DEFAULT_FLOOR D
+	public synthetic fun <init> (Ljava/util/List;D[ILjava/util/List;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getFloor ()D
+	public final fun getPrompts ()Ljava/util/List;
+	public final fun getRepeats ()I
+	public final fun sample (II)Ljava/util/List;
+	public static synthetic fun sample$default (Ldev/kmemo/calibration/TrafficReplay;IIILjava/lang/Object;)Ljava/util/List;
+	public final fun under (DLjava/util/List;)Ldev/kmemo/calibration/ReplayOutcome;
+	public final fun under (Ldev/kmemo/calibration/CalibratedPolicy;)Ldev/kmemo/calibration/ReplayOutcome;
+	public static synthetic fun under$default (Ldev/kmemo/calibration/TrafficReplay;DLjava/util/List;ILjava/lang/Object;)Ldev/kmemo/calibration/ReplayOutcome;
+}
+
+public final class dev/kmemo/calibration/TrafficReplay$Companion {
+	public final fun of (Ljava/util/List;Ldev/kmemo/Embedder;DLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun of$default (Ldev/kmemo/calibration/TrafficReplay$Companion;Ljava/util/List;Ldev/kmemo/Embedder;DLkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+}
+
 public final class dev/kmemo/guard/AnswerAnchorGuard : dev/kmemo/guard/ResponseAwareGuard {
 	public fun <init> ()V
 	public fun <init> (Ljava/util/Set;I)V
@@ -784,19 +903,33 @@ public final class dev/kmemo/guard/AntonymGuard : dev/kmemo/guard/MatchGuard {
 }
 
 public final class dev/kmemo/guard/DirectionGuard : dev/kmemo/guard/MatchGuard {
+	public static final field Companion Ldev/kmemo/guard/DirectionGuard$Companion;
 	public fun <init> ()V
 	public fun <init> (Ljava/util/Set;Ljava/util/Set;)V
 	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun evaluate (Ljava/lang/String;Ljava/lang/String;)Ldev/kmemo/guard/GuardVerdict;
 	public fun getName ()Ljava/lang/String;
 }
 
+public final class dev/kmemo/guard/DirectionGuard$Companion {
+	public final fun from (Ldev/kmemo/guard/GuardVocabulary;)Ldev/kmemo/guard/DirectionGuard;
+}
+
 public final class dev/kmemo/guard/EntityGuard : dev/kmemo/guard/MatchGuard {
+	public static final field Companion Ldev/kmemo/guard/EntityGuard$Companion;
 	public fun <init> ()V
 	public fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;)V
 	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;ZLkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun evaluate (Ljava/lang/String;Ljava/lang/String;)Ldev/kmemo/guard/GuardVerdict;
 	public fun getName ()Ljava/lang/String;
+}
+
+public final class dev/kmemo/guard/EntityGuard$Companion {
+	public final fun forgiving (Ldev/kmemo/guard/GuardVocabulary;)Ldev/kmemo/guard/EntityGuard;
+	public static synthetic fun forgiving$default (Ldev/kmemo/guard/EntityGuard$Companion;Ldev/kmemo/guard/GuardVocabulary;ILjava/lang/Object;)Ldev/kmemo/guard/EntityGuard;
+	public final fun from (Ldev/kmemo/guard/GuardVocabulary;)Ldev/kmemo/guard/EntityGuard;
 }
 
 public abstract interface class dev/kmemo/guard/GuardVerdict {
@@ -822,10 +955,17 @@ public final class dev/kmemo/guard/GuardVerdict$Reject : dev/kmemo/guard/GuardVe
 
 public final class dev/kmemo/guard/GuardVocabulary {
 	public static final field Companion Ldev/kmemo/guard/GuardVocabulary$Companion;
-	public fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Set;)V
-	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Z)V
+	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public final fun component1 ()Ljava/util/Set;
 	public final fun component10 ()Ljava/util/Set;
+	public final fun component11 ()Ljava/util/Set;
+	public final fun component12 ()Ljava/util/Set;
+	public final fun component13 ()Ljava/util/Set;
+	public final fun component14 ()Ljava/util/Set;
+	public final fun component15 ()Ljava/util/Set;
+	public final fun component16 ()Ljava/util/Set;
+	public final fun component17 ()Z
 	public final fun component2 ()Ljava/util/Set;
 	public final fun component3 ()Ljava/util/Set;
 	public final fun component4 ()Ljava/util/Set;
@@ -834,11 +974,18 @@ public final class dev/kmemo/guard/GuardVocabulary {
 	public final fun component7 ()Ljava/util/Set;
 	public final fun component8 ()Ljava/util/Set;
 	public final fun component9 ()Ljava/util/Map;
-	public final fun copy (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Set;)Ldev/kmemo/guard/GuardVocabulary;
-	public static synthetic fun copy$default (Ldev/kmemo/guard/GuardVocabulary;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Set;ILjava/lang/Object;)Ldev/kmemo/guard/GuardVocabulary;
+	public final fun copy (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Z)Ldev/kmemo/guard/GuardVocabulary;
+	public static synthetic fun copy$default (Ldev/kmemo/guard/GuardVocabulary;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Map;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;ZILjava/lang/Object;)Ldev/kmemo/guard/GuardVocabulary;
 	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAbbreviations ()Ljava/util/Set;
 	public final fun getAntonyms ()Ljava/util/Set;
+	public final fun getCapitalizesNouns ()Z
+	public final fun getComparators ()Ljava/util/Set;
+	public final fun getCoordinators ()Ljava/util/Set;
 	public final fun getDirectionalCues ()Ljava/util/Set;
+	public final fun getFramingMarkers ()Ljava/util/Set;
+	public final fun getInterchangeable ()Ljava/util/Set;
+	public final fun getNameSuffixes ()Ljava/util/Set;
 	public final fun getNegationMarkers ()Ljava/util/Set;
 	public final fun getNonEntityCapitals ()Ljava/util/Set;
 	public final fun getQualifierOpeners ()Ljava/util/Set;
@@ -899,6 +1046,8 @@ public final class dev/kmemo/guard/MatchGuards {
 	public final fun none ()Ljava/util/List;
 	public final fun prose ()Ljava/util/List;
 	public final fun prose (Ldev/kmemo/guard/GuardVocabulary;)Ljava/util/List;
+	public final fun publicQuestions ()Ljava/util/List;
+	public final fun publicQuestions (Ldev/kmemo/guard/GuardVocabulary;)Ljava/util/List;
 	public final fun responseAware ()Ljava/util/List;
 	public final fun responseAware (Ldev/kmemo/guard/GuardVocabulary;)Ljava/util/List;
 	public final fun shortQuestions ()Ljava/util/List;
@@ -907,6 +1056,7 @@ public final class dev/kmemo/guard/MatchGuards {
 	public final fun standard (Ldev/kmemo/guard/GuardVocabulary;)Ljava/util/List;
 	public final fun standard (Ljava/lang/String;)Ljava/util/List;
 	public final fun strict ()Ljava/util/List;
+	public final fun strict (Ldev/kmemo/guard/GuardVocabulary;)Ljava/util/List;
 }
 
 public final class dev/kmemo/guard/MeasurementUnit {
@@ -954,11 +1104,17 @@ public final class dev/kmemo/guard/ScopeGuard : dev/kmemo/guard/MatchGuard {
 }
 
 public final class dev/kmemo/guard/SubSpanGuard : dev/kmemo/guard/MatchGuard {
+	public static final field Companion Ldev/kmemo/guard/SubSpanGuard$Companion;
 	public fun <init> ()V
 	public fun <init> (Ljava/util/Set;Ljava/util/Set;)V
 	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (Ljava/util/Set;Ljava/util/Set;Ljava/util/Set;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun evaluate (Ljava/lang/String;Ljava/lang/String;)Ldev/kmemo/guard/GuardVerdict;
 	public fun getName ()Ljava/lang/String;
+}
+
+public final class dev/kmemo/guard/SubSpanGuard$Companion {
+	public final fun from (Ldev/kmemo/guard/GuardVocabulary;)Ldev/kmemo/guard/SubSpanGuard;
 }
 
 public final class dev/kmemo/guard/SubstitutionGuard : dev/kmemo/guard/MatchGuard {
@@ -969,12 +1125,14 @@ public final class dev/kmemo/guard/SubstitutionGuard : dev/kmemo/guard/MatchGuar
 	public fun <init> ()V
 	public fun <init> (ILjava/util/Set;Ljava/util/Map;Ljava/lang/Integer;)V
 	public synthetic fun <init> (ILjava/util/Set;Ljava/util/Map;Ljava/lang/Integer;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
-	public synthetic fun <init> (ILjava/util/Set;Ljava/util/Map;Ljava/lang/Integer;Ljava/lang/Integer;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public synthetic fun <init> (ILjava/util/Set;Ljava/util/Map;Ljava/lang/Integer;Ljava/lang/Integer;Ljava/util/Set;Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun evaluate (Ljava/lang/String;Ljava/lang/String;)Ldev/kmemo/guard/GuardVerdict;
 	public fun getName ()Ljava/lang/String;
 }
 
 public final class dev/kmemo/guard/SubstitutionGuard$Companion {
+	public final fun from (Ldev/kmemo/guard/GuardVocabulary;ILjava/lang/Integer;Ljava/lang/Integer;)Ldev/kmemo/guard/SubstitutionGuard;
+	public static synthetic fun from$default (Ldev/kmemo/guard/SubstitutionGuard$Companion;Ldev/kmemo/guard/GuardVocabulary;ILjava/lang/Integer;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/kmemo/guard/SubstitutionGuard;
 	public final fun withHeadFloor (IILjava/util/Set;Ljava/util/Map;Ljava/lang/Integer;)Ldev/kmemo/guard/SubstitutionGuard;
 	public static synthetic fun withHeadFloor$default (Ldev/kmemo/guard/SubstitutionGuard$Companion;IILjava/util/Set;Ljava/util/Map;Ljava/lang/Integer;ILjava/lang/Object;)Ldev/kmemo/guard/SubstitutionGuard;
 }
@@ -1007,8 +1165,14 @@ public final class dev/kmemo/guard/Vocabularies {
 
 public final class dev/kmemo/guard/Vocabulary {
 	public static final field INSTANCE Ldev/kmemo/guard/Vocabulary;
+	public final fun getABBREVIATIONS ()Ljava/util/Set;
 	public final fun getANTONYMS ()Ljava/util/Set;
+	public final fun getCOMPARATORS ()Ljava/util/Set;
+	public final fun getCOORDINATORS ()Ljava/util/Set;
 	public final fun getDIRECTIONAL_CUES ()Ljava/util/Set;
+	public final fun getFRAMING_MARKERS ()Ljava/util/Set;
+	public final fun getINTERCHANGEABLE ()Ljava/util/Set;
+	public final fun getNAME_SUFFIXES ()Ljava/util/Set;
 	public final fun getNEGATION_MARKERS ()Ljava/util/Set;
 	public final fun getNON_ENTITY_CAPITALS ()Ljava/util/Set;
 	public final fun getQUALIFIER_OPENERS ()Ljava/util/Set;

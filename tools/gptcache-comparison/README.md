@@ -1,14 +1,13 @@
-# Scoring Kmemo's corpora with GPTCache
+# Scoring the corpora with GPTCache
 
-`compare.py` hands GPTCache's own similarity evaluator the same labelled prompt pairs Kmemo's guards
-are measured on, and records precision, recall, F1 and false-hit rate. Its output,
-`kmemo-core/src/test/resources/gptcache-comparison.json`, is the fourth row of the table in the
-project README.
+`compare.py` hands GPTCache's own similarity evaluator the labelled pairs the guards are measured on and
+writes what it scored each one to `kmemo-core/src/jvmTest/resources/gptcache-comparison.json`.
+`ComparativeBenchmarkTest` reads that file and publishes GPTCache with and without the guards in
+[`docs/MEASUREMENTS.md`](../../docs/MEASUREMENTS.md#in-front-of-two-caches-somebody-else-ships).
 
 ## Running it
 
-Python 3.11 is required, and the pins in `requirements.txt` are not advisory — see the comments in
-that file for which library imposes which constraint.
+Python 3.11 is required. The comments in `requirements.txt` say which library imposes which pin.
 
 ```bash
 python3.11 -m venv .venv
@@ -16,56 +15,45 @@ python3.11 -m venv .venv
 .venv/bin/python compare.py
 ```
 
-The first run downloads an ONNX model from the Hugging Face hub, so it needs network access.
+The first run downloads an ONNX model from the Hugging Face hub.
 
-**The one incompatibility is shimmed, not pinned around.** GPTCache's evaluator calls
-`tokenizer.encode_plus`, which transformers 5 removed, and it needs `token_type_ids`, which the ALBERT
-tokenizer no longer returns by default. `compare.py` forwards both to the documented replacement in six
-lines. Pinning transformers back to 4.57.6 would have worked too and would have meant carrying two
-high-severity advisories with no fix below 5.
+GPTCache's evaluator calls `tokenizer.encode_plus`, which transformers 5 removed, and needs the
+`token_type_ids` that the ALBERT tokenizer no longer returns by default. `compare.py` forwards both to their
+documented replacements. Pinning transformers to 4.57.6 would have worked too, at the price of two
+high-severity advisories that have no fix below 5.
 
 ## Why this is a script and not a test
 
-GPTCache is a Python package that fetches a model on first use; CI here is a JVM build. Putting this in
-CI would mean a Python toolchain, a model download and a dependency set that has already broken once,
-for a number that only changes when a corpus does.
+It needs a Python toolchain and a model download, for a number that changes only when a corpus does. So the
+script and its output are committed and CI checks the link between them: every recorded row carries the
+SHA-256 of the corpus it was measured on, and the build fails if a corpus grows without a second run.
 
-So the script is committed and runnable, its output is committed, and CI enforces the *link* between
-them: each recorded row carries the SHA-256 of the corpus file it was measured against, and
-`ComparativeBenchmarkTest` recomputes it. Grow a corpus without re-running this and the build fails,
-which is the only way a committed measurement can be stopped from quietly becoming a lie.
+## A broken evaluator looks like a strict one
 
-## What it refuses to do
+`OnnxModelEvaluation.evaluation` wraps its whole body in `except Exception: return 0`. A missing model file,
+a tokenizer method that moved or a tensor of the wrong shape comes back as a similarity of zero, which reads
+as GPTCache confidently refusing the pair. A harness that trusted it would report that GPTCache refuses
+everything.
 
-**`OnnxModelEvaluation.evaluation` wraps its whole body in `except Exception: return 0`.** A missing
-model file, a tokenizer method that moved, a bad tensor shape — every internal failure comes back as a
-similarity of zero, which reads exactly like GPTCache confidently refusing the pair. A harness that
-calls the documented entry point and writes down what it gets would report a false-hit rate of 0.000
-and a recall of 0.000, conclude that GPTCache refuses everything, and be completely wrong in Kmemo's
-favour.
-
-Nothing here trusts a score until the evaluator has proved it works:
+So nothing trusts a score until the evaluator has proved it works:
 
 - `verify_evaluator` calls `inference` directly, outside the `try`, so a broken install raises.
-- It then requires the evaluator to serve a trivially restated sentence and refuse two unrelated ones,
-  using GPTCache's own threshold. A model that loads but scores noise stops the run.
-- Any `0.0` produced during the run is re-scored through `inference`. A real zero survives; a
+- It then requires the evaluator to serve a restated sentence and refuse two unrelated ones, under
+  GPTCache's own threshold.
+- Any `0.0` produced during the run is scored again through `inference`. A real zero survives and a
   swallowed exception raises.
 
-The gate is **mechanical, never semantic**. It asks whether the evaluator functions, not whether it
-agrees with Kmemo about a hard pair — a gate built from disputed pairs would fail GPTCache for
-disagreeing, and disagreement is the thing being measured.
+The check asks whether the evaluator functions. It never asks whether it agrees with the guards about a hard
+pair, because disagreement is what is being measured.
 
-## What is deliberately not compared
+## If a figure is wrong
 
-**GPTCache's default evaluator.** `SearchDistanceEvaluation` scores the vector distance the retrieval
-step already produced, which is the threshold-only baseline under another name; it is already in the
-table, measured on the JVM side. Running it here would measure the embedding model.
+Open an issue, or change `compare.py` and run it. The configuration is GPTCache's own default for that
+evaluator, the versions are recorded in the output, and the score of every pair is there to check.
 
-**Anything with a clock in it.** A JVM figure against a Python figure compares runtimes while appearing
-to compare caches. Latency and throughput live in `kmemo-benchmarks`, across Kmemo's own
-configurations.
+## What is left out
 
-**The retrieval step.** Both sides are handed the same candidate pair and asked only whether to serve
-it. That controls for the embedder more tightly than matching embedding models would, and it is the
-reason the two columns are comparable at all.
+GPTCache's default evaluator, `SearchDistanceEvaluation`, scores the distance the retrieval step already
+produced. That is a similarity threshold, and the JVM side measures those on three models.
+
+Nothing is timed, because a JVM figure against a Python one compares runtimes.

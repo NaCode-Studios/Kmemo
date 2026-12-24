@@ -1,0 +1,2 @@
+# pyarrow is the only dependency: the source files are parquet.
+pyarrow==25.0.0

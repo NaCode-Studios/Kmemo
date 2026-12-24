@@ -1,0 +1,1007 @@
+{
+    "about": "The German marker sets the guards in spec/guards/SPEC.md read from. They are data, not rules: an implementation that supplies its own markers is still conformant, and the vectors are stated against the English pack so that two implementations reading the same data must reach the same verdicts.",
+    "language": "de",
+    "capitalizesNouns": true,
+    "stopwords": [
+        "aber",
+        "als",
+        "am",
+        "an",
+        "auch",
+        "auf",
+        "aus",
+        "bei",
+        "bin",
+        "bist",
+        "bitte",
+        "danke",
+        "das",
+        "dass",
+        "dein",
+        "dem",
+        "den",
+        "denn",
+        "der",
+        "des",
+        "dich",
+        "die",
+        "diese",
+        "dieser",
+        "dieses",
+        "dir",
+        "du",
+        "durch",
+        "ein",
+        "eine",
+        "einem",
+        "einen",
+        "einer",
+        "eines",
+        "er",
+        "es",
+        "für",
+        "habe",
+        "haben",
+        "hallo",
+        "hast",
+        "hat",
+        "ich",
+        "ihr",
+        "im",
+        "in",
+        "ins",
+        "ist",
+        "kann",
+        "können",
+        "man",
+        "mein",
+        "mich",
+        "mir",
+        "mit",
+        "muss",
+        "müssen",
+        "nach",
+        "oder",
+        "ok",
+        "sagen",
+        "sein",
+        "sich",
+        "sind",
+        "soll",
+        "um",
+        "und",
+        "uns",
+        "unter",
+        "vom",
+        "von",
+        "vor",
+        "wann",
+        "war",
+        "waren",
+        "warum",
+        "was",
+        "weil",
+        "welche",
+        "welcher",
+        "welches",
+        "wenn",
+        "wer",
+        "werden",
+        "wie",
+        "wieviel",
+        "wir",
+        "wird",
+        "wissen",
+        "wo",
+        "wollen",
+        "während",
+        "zu",
+        "zum",
+        "zur",
+        "über"
+    ],
+    "sentenceOpeners": [
+        "also",
+        "außerdem",
+        "beschreibe",
+        "betrachte",
+        "dann",
+        "erklär",
+        "erkläre",
+        "erstelle",
+        "fasse",
+        "finde",
+        "generiere",
+        "gib",
+        "jedoch",
+        "liste",
+        "mache",
+        "schließlich",
+        "schreibe",
+        "stell",
+        "vergleiche",
+        "zeige",
+        "zuerst"
+    ],
+    "nonEntityCapitals": [
+        "ihnen",
+        "ihr",
+        "ihre",
+        "ihrem",
+        "ihren",
+        "ihrer",
+        "sie"
+    ],
+    "negationMarkers": [
+        "kein",
+        "keine",
+        "keinem",
+        "keinen",
+        "keiner",
+        "nicht",
+        "nichts",
+        "nie",
+        "niemals",
+        "niemand",
+        "ohne",
+        "weder"
+    ],
+    "temporalMarkers": [
+        "aktuell",
+        "derzeit",
+        "gestern",
+        "heute",
+        "jetzt",
+        "momentan",
+        "morgen"
+    ],
+    "scopeMarkers": [
+        "ausführlich",
+        "beispiel",
+        "beispiele",
+        "detailliert",
+        "details",
+        "knapp",
+        "kurz",
+        "schritt",
+        "vollständig",
+        "zusammenfassung",
+        "überblick"
+    ],
+    "directionalCues": [
+        "besser",
+        "gegen",
+        "konvertiere",
+        "konvertieren",
+        "migrieren",
+        "schlechter",
+        "umwandeln",
+        "verschieben",
+        "wandeln",
+        "wechseln",
+        "ändern",
+        "überlegen",
+        "übersetze",
+        "übersetzen"
+    ],
+    "qualifierOpeners": [],
+    "abbreviations": [
+        "abs",
+        "al",
+        "bzw",
+        "ca",
+        "dr",
+        "evtl",
+        "fr",
+        "ggf",
+        "hr",
+        "inkl",
+        "nr",
+        "prof",
+        "str",
+        "usw",
+        "vs"
+    ],
+    "coordinators": [
+        "oder",
+        "versus",
+        "vs",
+        "zwischen"
+    ],
+    "comparators": [
+        "als"
+    ],
+    "framingMarkers": [
+        "entweder",
+        "ich",
+        "irgendein",
+        "irgendetwas",
+        "mein",
+        "meine",
+        "meinem",
+        "meinen",
+        "meiner",
+        "mich",
+        "mir",
+        "oder",
+        "sonst",
+        "uns",
+        "unser",
+        "unsere",
+        "wir"
+    ],
+    "nameSuffixes": [],
+    "interchangeable": [],
+    "antonyms": [
+        [
+            "ablehnen",
+            "akzeptieren"
+        ],
+        [
+            "absteigend",
+            "aufsteigend"
+        ],
+        [
+            "aktivieren",
+            "deaktivieren"
+        ],
+        [
+            "alt",
+            "neu"
+        ],
+        [
+            "anzeigen",
+            "verbergen"
+        ],
+        [
+            "ausschließen",
+            "einschließen"
+        ],
+        [
+            "beste",
+            "schlechteste"
+        ],
+        [
+            "deinstallieren",
+            "installieren"
+        ],
+        [
+            "entfernen",
+            "hinzufügen"
+        ],
+        [
+            "entschlüsseln",
+            "verschlüsseln"
+        ],
+        [
+            "erhöhen",
+            "verringern"
+        ],
+        [
+            "erste",
+            "letzte"
+        ],
+        [
+            "falsch",
+            "wahr"
+        ],
+        [
+            "groß",
+            "klein"
+        ],
+        [
+            "gültig",
+            "ungültig"
+        ],
+        [
+            "heiß",
+            "kalt"
+        ],
+        [
+            "herunterladen",
+            "hochladen"
+        ],
+        [
+            "hoch",
+            "niedrig"
+        ],
+        [
+            "kaufen",
+            "verkaufen"
+        ],
+        [
+            "langsam",
+            "schnell"
+        ],
+        [
+            "leer",
+            "voll"
+        ],
+        [
+            "max",
+            "min"
+        ],
+        [
+            "maximum",
+            "minimum"
+        ],
+        [
+            "mehr",
+            "weniger"
+        ],
+        [
+            "nach",
+            "vor"
+        ],
+        [
+            "nachteile",
+            "vorteile"
+        ],
+        [
+            "privat",
+            "öffentlich"
+        ],
+        [
+            "schließen",
+            "öffnen"
+        ],
+        [
+            "sicher",
+            "unsicher"
+        ],
+        [
+            "starten",
+            "stoppen"
+        ],
+        [
+            "trennen",
+            "verbinden"
+        ]
+    ],
+    "units": {
+        "aud": {
+            "canonical": "aud",
+            "dimension": "currency"
+        },
+        "bitcoin": {
+            "canonical": "btc",
+            "dimension": "currency"
+        },
+        "brl": {
+            "canonical": "brl",
+            "dimension": "currency"
+        },
+        "bst": {
+            "canonical": "bst",
+            "dimension": "timezone"
+        },
+        "btc": {
+            "canonical": "btc",
+            "dimension": "currency"
+        },
+        "byte": {
+            "canonical": "byte",
+            "dimension": "data"
+        },
+        "bytes": {
+            "canonical": "byte",
+            "dimension": "data"
+        },
+        "cad": {
+            "canonical": "cad",
+            "dimension": "currency"
+        },
+        "celsius": {
+            "canonical": "celsius",
+            "dimension": "temperature"
+        },
+        "centigrade": {
+            "canonical": "celsius",
+            "dimension": "temperature"
+        },
+        "cest": {
+            "canonical": "cest",
+            "dimension": "timezone"
+        },
+        "cet": {
+            "canonical": "cet",
+            "dimension": "timezone"
+        },
+        "chf": {
+            "canonical": "chf",
+            "dimension": "currency"
+        },
+        "cl": {
+            "canonical": "cl",
+            "dimension": "volume"
+        },
+        "cm": {
+            "canonical": "cm",
+            "dimension": "length"
+        },
+        "cny": {
+            "canonical": "cny",
+            "dimension": "currency"
+        },
+        "cup": {
+            "canonical": "cup",
+            "dimension": "volume"
+        },
+        "cups": {
+            "canonical": "cup",
+            "dimension": "volume"
+        },
+        "czk": {
+            "canonical": "czk",
+            "dimension": "currency"
+        },
+        "day": {
+            "canonical": "day",
+            "dimension": "time"
+        },
+        "days": {
+            "canonical": "day",
+            "dimension": "time"
+        },
+        "dkk": {
+            "canonical": "dkk",
+            "dimension": "currency"
+        },
+        "dl": {
+            "canonical": "dl",
+            "dimension": "volume"
+        },
+        "dollar": {
+            "canonical": "usd",
+            "dimension": "currency"
+        },
+        "dollars": {
+            "canonical": "usd",
+            "dimension": "currency"
+        },
+        "edt": {
+            "canonical": "edt",
+            "dimension": "timezone"
+        },
+        "est": {
+            "canonical": "est",
+            "dimension": "timezone"
+        },
+        "eth": {
+            "canonical": "eth",
+            "dimension": "currency"
+        },
+        "ether": {
+            "canonical": "eth",
+            "dimension": "currency"
+        },
+        "eur": {
+            "canonical": "eur",
+            "dimension": "currency"
+        },
+        "euro": {
+            "canonical": "eur",
+            "dimension": "currency"
+        },
+        "euros": {
+            "canonical": "eur",
+            "dimension": "currency"
+        },
+        "fahrenheit": {
+            "canonical": "fahrenheit",
+            "dimension": "temperature"
+        },
+        "feet": {
+            "canonical": "ft",
+            "dimension": "length"
+        },
+        "foot": {
+            "canonical": "ft",
+            "dimension": "length"
+        },
+        "franc": {
+            "canonical": "chf",
+            "dimension": "currency"
+        },
+        "francs": {
+            "canonical": "chf",
+            "dimension": "currency"
+        },
+        "ft": {
+            "canonical": "ft",
+            "dimension": "length"
+        },
+        "gallon": {
+            "canonical": "gallon",
+            "dimension": "volume"
+        },
+        "gallons": {
+            "canonical": "gallon",
+            "dimension": "volume"
+        },
+        "gb": {
+            "canonical": "gb",
+            "dimension": "data"
+        },
+        "gbp": {
+            "canonical": "gbp",
+            "dimension": "currency"
+        },
+        "gib": {
+            "canonical": "gib",
+            "dimension": "data"
+        },
+        "gigabyte": {
+            "canonical": "gb",
+            "dimension": "data"
+        },
+        "gigabytes": {
+            "canonical": "gb",
+            "dimension": "data"
+        },
+        "gmt": {
+            "canonical": "utc",
+            "dimension": "timezone"
+        },
+        "gram": {
+            "canonical": "gram",
+            "dimension": "mass"
+        },
+        "gramm": {
+            "canonical": "gram",
+            "dimension": "mass"
+        },
+        "grams": {
+            "canonical": "gram",
+            "dimension": "mass"
+        },
+        "hkd": {
+            "canonical": "hkd",
+            "dimension": "currency"
+        },
+        "hour": {
+            "canonical": "hour",
+            "dimension": "time"
+        },
+        "hours": {
+            "canonical": "hour",
+            "dimension": "time"
+        },
+        "huf": {
+            "canonical": "huf",
+            "dimension": "currency"
+        },
+        "inch": {
+            "canonical": "inch",
+            "dimension": "length"
+        },
+        "inches": {
+            "canonical": "inch",
+            "dimension": "length"
+        },
+        "inr": {
+            "canonical": "inr",
+            "dimension": "currency"
+        },
+        "jpy": {
+            "canonical": "jpy",
+            "dimension": "currency"
+        },
+        "kb": {
+            "canonical": "kb",
+            "dimension": "data"
+        },
+        "kelvin": {
+            "canonical": "kelvin",
+            "dimension": "temperature"
+        },
+        "kg": {
+            "canonical": "kg",
+            "dimension": "mass"
+        },
+        "kib": {
+            "canonical": "kib",
+            "dimension": "data"
+        },
+        "kilobyte": {
+            "canonical": "kb",
+            "dimension": "data"
+        },
+        "kilobytes": {
+            "canonical": "kb",
+            "dimension": "data"
+        },
+        "kilogram": {
+            "canonical": "kg",
+            "dimension": "mass"
+        },
+        "kilogramm": {
+            "canonical": "kg",
+            "dimension": "mass"
+        },
+        "kilograms": {
+            "canonical": "kg",
+            "dimension": "mass"
+        },
+        "kilometer": {
+            "canonical": "km",
+            "dimension": "length"
+        },
+        "kilometers": {
+            "canonical": "km",
+            "dimension": "length"
+        },
+        "kilometre": {
+            "canonical": "km",
+            "dimension": "length"
+        },
+        "kilometres": {
+            "canonical": "km",
+            "dimension": "length"
+        },
+        "km": {
+            "canonical": "km",
+            "dimension": "length"
+        },
+        "kmh": {
+            "canonical": "kph",
+            "dimension": "speed"
+        },
+        "knots": {
+            "canonical": "knots",
+            "dimension": "speed"
+        },
+        "kph": {
+            "canonical": "kph",
+            "dimension": "speed"
+        },
+        "krw": {
+            "canonical": "krw",
+            "dimension": "currency"
+        },
+        "lb": {
+            "canonical": "pound",
+            "dimension": "mass"
+        },
+        "lbs": {
+            "canonical": "pound",
+            "dimension": "mass"
+        },
+        "liter": {
+            "canonical": "liter",
+            "dimension": "volume"
+        },
+        "liters": {
+            "canonical": "liter",
+            "dimension": "volume"
+        },
+        "litre": {
+            "canonical": "liter",
+            "dimension": "volume"
+        },
+        "litres": {
+            "canonical": "liter",
+            "dimension": "volume"
+        },
+        "mb": {
+            "canonical": "mb",
+            "dimension": "data"
+        },
+        "megabyte": {
+            "canonical": "mb",
+            "dimension": "data"
+        },
+        "megabytes": {
+            "canonical": "mb",
+            "dimension": "data"
+        },
+        "meter": {
+            "canonical": "meter",
+            "dimension": "length"
+        },
+        "meters": {
+            "canonical": "meter",
+            "dimension": "length"
+        },
+        "metre": {
+            "canonical": "meter",
+            "dimension": "length"
+        },
+        "metres": {
+            "canonical": "meter",
+            "dimension": "length"
+        },
+        "mg": {
+            "canonical": "mg",
+            "dimension": "mass"
+        },
+        "mi": {
+            "canonical": "mile",
+            "dimension": "length"
+        },
+        "mib": {
+            "canonical": "mib",
+            "dimension": "data"
+        },
+        "mile": {
+            "canonical": "mile",
+            "dimension": "length"
+        },
+        "miles": {
+            "canonical": "mile",
+            "dimension": "length"
+        },
+        "millisecond": {
+            "canonical": "ms",
+            "dimension": "time"
+        },
+        "milliseconds": {
+            "canonical": "ms",
+            "dimension": "time"
+        },
+        "minute": {
+            "canonical": "minute",
+            "dimension": "time"
+        },
+        "minuten": {
+            "canonical": "minute",
+            "dimension": "time"
+        },
+        "minutes": {
+            "canonical": "minute",
+            "dimension": "time"
+        },
+        "ml": {
+            "canonical": "ml",
+            "dimension": "volume"
+        },
+        "mm": {
+            "canonical": "mm",
+            "dimension": "length"
+        },
+        "month": {
+            "canonical": "month",
+            "dimension": "time"
+        },
+        "months": {
+            "canonical": "month",
+            "dimension": "time"
+        },
+        "mph": {
+            "canonical": "mph",
+            "dimension": "speed"
+        },
+        "ms": {
+            "canonical": "ms",
+            "dimension": "time"
+        },
+        "mxn": {
+            "canonical": "mxn",
+            "dimension": "currency"
+        },
+        "nok": {
+            "canonical": "nok",
+            "dimension": "currency"
+        },
+        "nzd": {
+            "canonical": "nzd",
+            "dimension": "currency"
+        },
+        "ounce": {
+            "canonical": "ounce",
+            "dimension": "mass"
+        },
+        "ounces": {
+            "canonical": "ounce",
+            "dimension": "mass"
+        },
+        "oz": {
+            "canonical": "ounce",
+            "dimension": "mass"
+        },
+        "pb": {
+            "canonical": "pb",
+            "dimension": "data"
+        },
+        "pdt": {
+            "canonical": "pdt",
+            "dimension": "timezone"
+        },
+        "peso": {
+            "canonical": "mxn",
+            "dimension": "currency"
+        },
+        "pesos": {
+            "canonical": "mxn",
+            "dimension": "currency"
+        },
+        "pfund": {
+            "canonical": "pound",
+            "dimension": "mass"
+        },
+        "pint": {
+            "canonical": "pint",
+            "dimension": "volume"
+        },
+        "pints": {
+            "canonical": "pint",
+            "dimension": "volume"
+        },
+        "pln": {
+            "canonical": "pln",
+            "dimension": "currency"
+        },
+        "pound": {
+            "canonical": "pound",
+            "dimension": "mass"
+        },
+        "pounds": {
+            "canonical": "pound",
+            "dimension": "mass"
+        },
+        "pst": {
+            "canonical": "pst",
+            "dimension": "timezone"
+        },
+        "quart": {
+            "canonical": "quart",
+            "dimension": "volume"
+        },
+        "quarts": {
+            "canonical": "quart",
+            "dimension": "volume"
+        },
+        "rupee": {
+            "canonical": "inr",
+            "dimension": "currency"
+        },
+        "rupees": {
+            "canonical": "inr",
+            "dimension": "currency"
+        },
+        "second": {
+            "canonical": "second",
+            "dimension": "time"
+        },
+        "seconds": {
+            "canonical": "second",
+            "dimension": "time"
+        },
+        "sek": {
+            "canonical": "sek",
+            "dimension": "currency"
+        },
+        "sekunde": {
+            "canonical": "second",
+            "dimension": "time"
+        },
+        "sekunden": {
+            "canonical": "second",
+            "dimension": "time"
+        },
+        "sgd": {
+            "canonical": "sgd",
+            "dimension": "currency"
+        },
+        "stone": {
+            "canonical": "stone",
+            "dimension": "mass"
+        },
+        "stones": {
+            "canonical": "stone",
+            "dimension": "mass"
+        },
+        "stunde": {
+            "canonical": "hour",
+            "dimension": "time"
+        },
+        "stunden": {
+            "canonical": "hour",
+            "dimension": "time"
+        },
+        "tablespoon": {
+            "canonical": "tbsp",
+            "dimension": "volume"
+        },
+        "tablespoons": {
+            "canonical": "tbsp",
+            "dimension": "volume"
+        },
+        "tag": {
+            "canonical": "day",
+            "dimension": "time"
+        },
+        "tage": {
+            "canonical": "day",
+            "dimension": "time"
+        },
+        "tb": {
+            "canonical": "tb",
+            "dimension": "data"
+        },
+        "tbsp": {
+            "canonical": "tbsp",
+            "dimension": "volume"
+        },
+        "teaspoon": {
+            "canonical": "tsp",
+            "dimension": "volume"
+        },
+        "teaspoons": {
+            "canonical": "tsp",
+            "dimension": "volume"
+        },
+        "terabyte": {
+            "canonical": "tb",
+            "dimension": "data"
+        },
+        "terabytes": {
+            "canonical": "tb",
+            "dimension": "data"
+        },
+        "tib": {
+            "canonical": "tib",
+            "dimension": "data"
+        },
+        "ton": {
+            "canonical": "ton",
+            "dimension": "mass"
+        },
+        "tonne": {
+            "canonical": "tonne",
+            "dimension": "mass"
+        },
+        "tonnes": {
+            "canonical": "tonne",
+            "dimension": "mass"
+        },
+        "tons": {
+            "canonical": "ton",
+            "dimension": "mass"
+        },
+        "tsp": {
+            "canonical": "tsp",
+            "dimension": "volume"
+        },
+        "usd": {
+            "canonical": "usd",
+            "dimension": "currency"
+        },
+        "utc": {
+            "canonical": "utc",
+            "dimension": "timezone"
+        },
+        "week": {
+            "canonical": "week",
+            "dimension": "time"
+        },
+        "weeks": {
+            "canonical": "week",
+            "dimension": "time"
+        },
+        "yard": {
+            "canonical": "yard",
+            "dimension": "length"
+        },
+        "yards": {
+            "canonical": "yard",
+            "dimension": "length"
+        },
+        "year": {
+            "canonical": "year",
+            "dimension": "time"
+        },
+        "years": {
+            "canonical": "year",
+            "dimension": "time"
+        },
+        "yen": {
+            "canonical": "jpy",
+            "dimension": "currency"
+        },
+        "zar": {
+            "canonical": "zar",
+            "dimension": "currency"
+        }
+    }
+}
