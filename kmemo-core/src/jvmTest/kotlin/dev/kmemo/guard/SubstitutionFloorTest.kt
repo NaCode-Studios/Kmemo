@@ -1,5 +1,6 @@
 package dev.kmemo.guard
 
+import dev.kmemo.figures.PublishedFigures
 import dev.kmemo.fixtures.Corpus
 import dev.kmemo.fixtures.CorpusPair
 import dev.kmemo.fixtures.ExternalCorpus
@@ -49,6 +50,27 @@ import kotlin.test.assertTrue
  * before the measurement is for.
  */
 class SubstitutionFloorTest {
+
+    /** The ladder `docs/MEASUREMENTS.md` carries. */
+    @Test
+    fun `publish the floor ladder`() {
+        val corpora = listOfNotNull(QqpCorpus.corpus(), ExternalCorpus.corpus())
+        if (corpora.size < 2) {
+            return PublishedFigures.skipped("guards.substitutionFloor", "the external splits are not fetched")
+        }
+        PublishedFigures.check(
+            id = "guards.substitutionFloor",
+            command = "./gradlew :kmemo-core:jvmTest --tests '*SubstitutionFloorTest*'",
+            claims = (listOf(TUNED_CORPUS, HELD_OUT_CORPUS, VALIDATION_CORPUS) + corpora).map { corpus ->
+                val cells = listOf(chainWithFloor(4), chainWithFloor(3), MatchGuards.shortQuestions())
+                    .joinToString(" | ") { chain ->
+                        val scored = score(corpus, chain)
+                        String.format(Locale.ROOT, "%,d, %,d", scored.caught, scored.kept)
+                    }
+                "| ${corpus.name} | $cells |"
+            },
+        )
+    }
 
     @Test
     fun `the floor stays where the measurement leaves it`() {
@@ -127,7 +149,7 @@ class SubstitutionFloorTest {
             for (floor in FLOORS) {
                 printRow(corpus, "minTokens $floor", chainWithFloor(floor))
             }
-            printRow(corpus, "3, first position exempt", chainWithLeadingExemption())
+            printRow(corpus, "3, first position exempt", MatchGuards.shortQuestions())
             println()
         }
         println("Three catches more and keeps less on every split that moves. The mechanism argues")
@@ -165,51 +187,9 @@ class SubstitutionFloorTest {
             if (guard is SubstitutionGuard) SubstitutionGuard(minTokens = minTokens) else guard
         }
 
-    private fun chainWithLeadingExemption(): List<MatchGuard> =
-        MatchGuards.standard().map { guard ->
-            if (guard is SubstitutionGuard) LeadingExemptSubstitutionGuard else guard
-        }
-
     private fun rejects(guards: List<MatchGuard>, pair: CorpusPair): Boolean = guards.any {
         it.evaluate(pair.b, pair.a) is GuardVerdict.Reject ||
             it.evaluate(pair.a, pair.b) is GuardVerdict.Reject
-    }
-
-    /**
-     * `SubstitutionGuard` at a floor of three, abstaining when the differing word is the first
-     * content word.
-     *
-     * Not shipped and not a preset. It exists so the mechanism's own suggestion is on the table with
-     * a number beside it rather than in a paragraph.
-     */
-    private object LeadingExemptSubstitutionGuard : MatchGuard {
-        override val name: String get() = "substitution"
-
-        override fun evaluate(query: String, candidate: String): GuardVerdict {
-            val left = Text.contentTokens(query, Vocabulary.STOPWORDS)
-            val right = Text.contentTokens(candidate, Vocabulary.STOPWORDS)
-            if (left.size != right.size || left.size < 3) return GuardVerdict.Accept
-
-            var substituted = -1
-            for (index in left.indices) {
-                if (isSameTerm(left[index], right[index])) continue
-                if (substituted >= 0) return GuardVerdict.Accept
-                substituted = index
-            }
-            if (substituted < 0) return GuardVerdict.Accept
-            if (left.size == 3 && substituted == 0) return GuardVerdict.Accept
-
-            return GuardVerdict.Reject(
-                "one term substituted: query says '${left[substituted]}' " +
-                    "where cached prompt says '${right[substituted]}'",
-            )
-        }
-
-        private fun isSameTerm(a: String, b: String): Boolean {
-            if (Text.isSameWord(a, b)) return true
-            val unit = Vocabulary.UNITS[a] ?: return false
-            return unit == Vocabulary.UNITS[b]
-        }
     }
 
     private companion object {

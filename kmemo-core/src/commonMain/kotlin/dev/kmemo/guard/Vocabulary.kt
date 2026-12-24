@@ -313,6 +313,91 @@ public object Vocabulary {
     )
 
     /**
+     * Words whose trailing period abbreviates rather than ends a sentence, read by [EntityGuard].
+     *
+     * `Compare Python vs. Java` loses `Java` without this: the period would open a sentence and the
+     * capital after it would be excused as grammar.
+     */
+    public val ABBREVIATIONS: Set<String> = setOf(
+        "vs", "etc", "eg", "ie", "mr", "mrs", "ms", "dr", "prof", "st", "jr", "sr",
+        "inc", "ltd", "co", "fig", "vol", "no", "approx", "al",
+    )
+
+    /** Words that list alternatives rather than rank one against another, read by [DirectionGuard]. */
+    public val COORDINATORS: Set<String> = setOf("or", "vs", "versus", "between")
+
+    /**
+     * Words that rank one operand against the other, read by [DirectionGuard]. A prompt carrying one
+     * is never a symmetric list, whatever [COORDINATORS] it also contains.
+     */
+    public val COMPARATORS: Set<String> = setOf("than")
+
+    /**
+     * Words that make a clause about the asker, or explicitly refuse to constrain the answer, read by
+     * [SubSpanGuard].
+     *
+     * First person, because "for my exam tomorrow" says who is asking rather than what is being asked;
+     * and the hedges, because "using Homebrew or otherwise" is a clause whose whole content is that it
+     * does not narrow anything.
+     */
+    public val FRAMING_MARKERS: Set<String> = setOf(
+        "i", "me", "my", "mine", "we", "us", "our", "ours",
+        "or", "either", "otherwise", "whatever", "anything", "any",
+    )
+
+    /**
+     * Endings that turn a name into another form of the same name, read by [EntityGuard.forgiving]:
+     * plurals and demonyms. `India` and `Indian`, `Rothschild` and `Rothschilds`.
+     *
+     * `ia` is deliberately absent. It would merge `Niger` with `Nigeria`, which is a swap.
+     */
+    public val NAME_SUFFIXES: Set<String> =
+        setOf("s", "es", "n", "an", "ian", "ean", "ns", "ans", "ians", "eans")
+
+    /**
+     * Groups of words people exchange without changing the question, read by [SubstitutionGuard].
+     *
+     * One differing word is that guard's whole evidence, and on questions typed by the public that word
+     * is often `best` for `greatest` or `impact` for `effect`. A group earns its place when both words are generic: something a person says about a
+     * subject, never the subject itself. Names, products, places and quantities do not belong here.
+     *
+     * Chosen on Quora pairs outside every split this project publishes a figure on, and then scored on
+     * all five: no catch lost on any of them. `docs/MEASUREMENTS.md` has the table.
+     */
+    public val INTERCHANGEABLE: Set<Set<String>> = setOf(
+        setOf("best", "good", "great", "top", "better", "greatest", "finest"),
+        setOf("biggest", "largest", "greatest"),
+        setOf("big", "large", "huge"),
+        setOf("small", "little"),
+        setOf("effect", "effects", "impact", "impacts", "affect", "affects", "consequences"),
+        setOf("advice", "tips", "suggestions"),
+        setOf("earn", "make"),
+        setOf("create", "make", "build", "develop"),
+        setOf("improve", "increase", "enhance", "boost"),
+        setOf("reduce", "decrease", "lower", "lose"),
+        setOf("way", "ways", "method", "methods"),
+        setOf("begin", "start"),
+        setOf("stop", "quit"),
+        setOf("learn", "study"),
+        setOf("job", "work"),
+        setOf("seen", "watched"),
+        setOf("earth", "world"),
+        setOf("website", "websites", "site", "sites"),
+        setOf("internet", "web", "online"),
+        setOf("difference", "differences", "distinction"),
+        setOf("reason", "reasons", "cause", "causes"),
+        setOf("opinion", "opinions", "view", "views", "thoughts"),
+        setOf("purchase", "buy"),
+        setOf("obtain", "get", "gain"),
+        setOf("explain", "describe", "define"),
+        setOf("fix", "solve", "resolve", "repair"),
+        setOf("fast", "quick", "quickly"),
+        setOf("phone", "smartphone"),
+        setOf("company", "companies"),
+        setOf("country", "countries"),
+    )
+
+    /**
      * Cues that make argument order significant, read by [DirectionGuard]: comparisons and
      * conversions. "A vs B" and "B vs A" are different questions; "sort a list in Python" and "in
      * Python, sort a list" are not.

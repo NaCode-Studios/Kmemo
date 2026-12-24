@@ -33,14 +33,8 @@ MIN_REARRANGEMENT_LENGTH = 4
 MIN_ACRONYM = 3
 MAX_ACRONYM = 6
 
-# Implementation-defined data, listed in SPEC.md because the vocabulary pack does not carry it.
-ABBREVIATIONS = frozenset(
-    "vs etc eg ie mr mrs ms dr prof st jr sr inc ltd co fig vol no approx al".split()
-)
-SYMMETRIC_COORDINATORS = frozenset("or vs versus between".split())
-FRAMING_MARKERS = frozenset(
-    "i me my mine we us our ours or either otherwise whatever anything any".split()
-)
+MIN_NAME = 3
+MIN_NAME_STEM = 4
 
 
 def tokens(text: str) -> list[str]:
@@ -107,7 +101,8 @@ def same_word(a: str, b: str) -> bool:
     return len(longer) - len(shorter) <= MAX_SUFFIX_GROWTH and longer.startswith(shorter)
 
 
-def _opens_sentence(text: str, matches: list[re.Match[str]], index: int) -> bool:
+def _opens_sentence(text: str, matches: list[re.Match[str]], index: int,
+                    abbreviations: frozenset[str]) -> bool:
     previous = matches[index - 1]
     between = text[previous.end():matches[index].start()]
     terminator = next((c for c in between if c in SENTENCE_END), None)
@@ -116,10 +111,11 @@ def _opens_sentence(text: str, matches: list[re.Match[str]], index: int) -> bool
     if terminator != ".":
         return True
     previous_token = previous.group(0).lower()
-    return len(previous_token) > 1 and previous_token not in ABBREVIATIONS
+    return len(previous_token) > 1 and previous_token not in abbreviations
 
 
-def entity_tokens(text: str, sentence_openers: frozenset[str], non_entity_capitals: frozenset[str]):
+def entity_tokens(text: str, sentence_openers: frozenset[str], non_entity_capitals: frozenset[str],
+                  abbreviations: frozenset[str]):
     """Capitalized tokens that plausibly name something, lowercased, in order, deduplicated."""
     matches = list(TOKEN.finditer(text))
     result: dict[str, None] = {}
@@ -134,7 +130,7 @@ def entity_tokens(text: str, sentence_openers: frozenset[str], non_entity_capita
         lowered = token.lower()
         if lowered in non_entity_capitals:
             continue
-        if lowered in sentence_openers and _opens_sentence(text, matches, index):
+        if lowered in sentence_openers and _opens_sentence(text, matches, index, abbreviations):
             continue
         result.setdefault(lowered, None)
     return list(result)
@@ -164,6 +160,12 @@ class Vocabulary:
     qualifier_openers: frozenset[str]
     antonyms: dict[str, frozenset[str]]
     units: dict[str, tuple[str, str]]
+    abbreviations: frozenset[str]
+    coordinators: frozenset[str]
+    comparators: frozenset[str]
+    framing_markers: frozenset[str]
+    name_suffixes: frozenset[str]
+    interchangeable: dict[str, frozenset[int]]
 
     @staticmethod
     def load(path: Path) -> "Vocabulary":
@@ -172,6 +174,10 @@ class Vocabulary:
         for left, right in raw["antonyms"]:
             opposites.setdefault(left, set()).add(right)
             opposites.setdefault(right, set()).add(left)
+        groups: dict[str, set[int]] = {}
+        for index, group in enumerate(raw["interchangeable"]):
+            for word in group:
+                groups.setdefault(word, set()).add(index)
         return Vocabulary(
             stopwords=frozenset(raw["stopwords"]),
             sentence_openers=frozenset(raw["sentenceOpeners"]),
@@ -183,6 +189,12 @@ class Vocabulary:
             qualifier_openers=frozenset(raw["qualifierOpeners"]),
             antonyms={k: frozenset(v) for k, v in opposites.items()},
             units={k: (v["canonical"], v["dimension"]) for k, v in raw["units"].items()},
+            abbreviations=frozenset(raw["abbreviations"]),
+            coordinators=frozenset(raw["coordinators"]),
+            comparators=frozenset(raw["comparators"]),
+            framing_markers=frozenset(raw["framingMarkers"]),
+            name_suffixes=frozenset(raw["nameSuffixes"]),
+            interchangeable={k: frozenset(v) for k, v in groups.items()},
         )
 
 
@@ -263,21 +275,42 @@ def _antonym_counts(text: str, v: Vocabulary) -> dict[str, int]:
     return counts
 
 
-def entity(query: str, candidate: str, v: Vocabulary) -> bool:
-    left = entity_tokens(query, v.sentence_openers, v.non_entity_capitals)
-    right = entity_tokens(candidate, v.sentence_openers, v.non_entity_capitals)
+def entity(query: str, candidate: str, v: Vocabulary, forgiving=False) -> bool:
+    left = entity_tokens(query, v.sentence_openers, v.non_entity_capitals, v.abbreviations)
+    right = entity_tokens(candidate, v.sentence_openers, v.non_entity_capitals, v.abbreviations)
     if not left or not right:
         return False
-    only_left = _not_spelled_out_in([e for e in left if e not in right], candidate, v)
-    only_right = _not_spelled_out_in([e for e in right if e not in left], query, v)
+    only_left = _missing_from(candidate, [e for e in left if e not in right], v, forgiving)
+    only_right = _missing_from(query, [e for e in right if e not in left], v, forgiving)
     return bool(only_left) and bool(only_right)
 
 
-def _not_spelled_out_in(entities: list[str], other: str, v: Vocabulary) -> list[str]:
+def _missing_from(other: str, entities: list[str], v: Vocabulary, forgiving: bool) -> list[str]:
+    """The entities the other prompt does not spell out nor, when forgiving, name in another form.
+
+    A capitalized opening word is not evidence: the opening word is exempt from being an entity.
+    """
     if not entities:
         return entities
     other_tokens = tokens(other)
-    return [e for e in entities if not _is_spelled_out_by(e, other_tokens, v)]
+    opening = TOKEN.search(other)
+    evidence = other_tokens[1:] if opening and opening.group(0)[0].isupper() else other_tokens
+    return [
+        e for e in entities
+        if not (forgiving and any(_is_same_name(e, t, v) for t in evidence))
+        and not _is_spelled_out_by(e, other_tokens, v)
+    ]
+
+
+def _is_same_name(entity_token: str, token: str, v: Vocabulary) -> bool:
+    if len(entity_token) < MIN_NAME:
+        return False
+    if entity_token == token:
+        return True
+    stem, longer = sorted((entity_token, token), key=len)
+    if len(stem) < MIN_NAME_STEM or any(c.isdigit() for c in longer):
+        return False
+    return longer.startswith(stem) and longer[len(stem):] in v.name_suffixes
 
 
 def _is_spelled_out_by(acronym: str, other_tokens: list[str], v: Vocabulary) -> bool:
@@ -323,6 +356,8 @@ def substitution(query: str, candidate: str, v: Vocabulary, min_tokens=4, head_m
 def _is_same_term(a: str, b: str, v: Vocabulary) -> bool:
     if same_word(a, b):
         return True
+    if v.interchangeable.get(a, frozenset()) & v.interchangeable.get(b, frozenset()):
+        return True
     left = v.units.get(a)
     return left is not None and left == v.units.get(b)
 
@@ -346,7 +381,7 @@ def direction(query: str, candidate: str, v: Vocabulary) -> bool:
         return False
     if _is_rotation_of(left, right, v):
         return False
-    if _is_symmetric_selection(query, left, right):
+    if _is_symmetric_selection(query, left, right, v):
         return False
     return True
 
@@ -364,16 +399,16 @@ def _is_rotation_of(a: list[str], b: list[str], v: Vocabulary) -> bool:
     return any(doubled[i:i + len(b)] == b for i in range(len(a) + 1))
 
 
-def _is_symmetric_selection(text: str, left: list[str], right: list[str]) -> bool:
+def _is_symmetric_selection(text: str, left: list[str], right: list[str], v: Vocabulary) -> bool:
     raw = tokens(text)
-    if "than" in raw:
+    if any(t in v.comparators for t in raw):
         return False
     first = next((i for i in range(len(left)) if left[i] != right[i]), None)
     if first is None:
         return False
     x, y = left[first], right[first]
     for i in range(len(raw) - 2):
-        if {raw[i], raw[i + 2]} == {x, y} and raw[i + 1] in SYMMETRIC_COORDINATORS:
+        if {raw[i], raw[i + 2]} == {x, y} and raw[i + 1] in v.coordinators:
             return True
     return False
 
@@ -435,7 +470,7 @@ def _spans(text: str, v: Vocabulary) -> list[_Span]:
                 flush()
                 opener = token
             else:
-                if token in FRAMING_MARKERS:
+                if token in v.framing_markers:
                     framing = True
                 if token not in v.stopwords:
                     current.append(token)
@@ -483,6 +518,12 @@ STANDARD = [
 SHORT_QUESTIONS = [
     (name, (lambda q, c, v: substitution(q, c, v, min_tokens=3, head_min_tokens=4))
      if name == "substitution" else rule)
+    for name, rule in STANDARD
+]
+
+
+PUBLIC_QUESTIONS = [
+    (name, (lambda q, c, v: entity(q, c, v, forgiving=True)) if name == "entity" else rule)
     for name, rule in STANDARD
 ]
 

@@ -14,7 +14,7 @@ package dev.kmemo.guard
  * was and whatever case it was written in. `postgres` for `mysql`, `ibuprofen` for `naproxen`,
  * `.heic` for `.webp`.
  *
- * Three conditions keep it from eating real paraphrases:
+ * Four conditions keep it from eating real paraphrases:
  *
  * **Same length, same order.** A paraphrase almost never preserves word order exactly while changing
  * one word; it adds, drops or reorders. "How do I merge two hashes in Ruby?" against "How do I
@@ -22,6 +22,10 @@ package dev.kmemo.guard
  *
  * **The differing words must be genuinely different.** [Text.isSameWord] absorbs typos, spelling
  * variants and inflections first, so `organise`/`organize` and `raed`/`read` are not a substitution.
+ *
+ * **And not merely exchanged.** `best` for `greatest` and `impact` for `effect` are different words and
+ * the same question. [Vocabulary.INTERCHANGEABLE] lists the groups people swap freely, all of them
+ * generic. A name, a product or a quantity is never in one, because that is the swap this guard is for.
  *
  * **Enough words to be sure.** Below [minTokens] content words, a one-word difference is as likely
  * to be a verb synonym — "define recursion" against "explain recursion" — as a substituted term.
@@ -57,20 +61,29 @@ public class SubstitutionGuard private constructor(
      * on one JVM signature.
      */
     private val headFloor: Int?,
+    interchangeable: Set<Set<String>>,
 ) : MatchGuard {
+
+    /** Word to the groups it belongs to, so a comparison is two lookups rather than a scan. */
+    private val groupsOf: Map<String, Set<Int>> = buildMap<String, MutableSet<Int>> {
+        interchangeable.forEachIndexed { index, group ->
+            for (word in group) getOrPut(word) { mutableSetOf() } += index
+        }
+    }
 
     /**
      * The guard as it has always been constructed: one floor, applied wherever the difference sits.
      *
      * Kept as the only public constructor so that the head floor could be added without changing a
-     * signature somebody has already compiled against. Reach it through [withHeadFloor].
+     * signature somebody has already compiled against. Reach it through [withHeadFloor]. Interchangeable
+     * words are the English ones here; [from] reads them from a pack.
      */
     public constructor(
         minTokens: Int = DEFAULT_MIN_TOKENS,
         stopwords: Set<String> = Vocabulary.STOPWORDS,
         units: Map<String, MeasurementUnit> = Vocabulary.UNITS,
         maxTokens: Int? = null,
-    ) : this(minTokens, stopwords, units, maxTokens, null)
+    ) : this(minTokens, stopwords, units, maxTokens, null, Vocabulary.INTERCHANGEABLE)
 
     /**
      * The defaults, as a constructor a caller can already have compiled against.
@@ -79,7 +92,7 @@ public class SubstitutionGuard private constructor(
      * no-argument overload a primary one gets, and dropping it would break `new SubstitutionGuard()`
      * for a Java caller who never asked for any of this.
      */
-    public constructor() : this(DEFAULT_MIN_TOKENS, Vocabulary.STOPWORDS, Vocabulary.UNITS, null, null)
+    public constructor() : this(DEFAULT_MIN_TOKENS)
 
     private val headMinTokens: Int get() = headFloor ?: minTokens
 
@@ -122,8 +135,8 @@ public class SubstitutionGuard private constructor(
     }
 
     /**
-     * Whether two tokens name the same thing — the same word written differently, or two spellings
-     * of one unit.
+     * Whether two tokens name the same thing: the same word written differently, two generic words
+     * people exchange, or two spellings of one unit.
      *
      * The unit check keeps this guard consistent with [UnitGuard], which already knows that `utc`
      * and `gmt` are one offset and `km` and `kilometers` one distance. Without it, the two guards
@@ -131,6 +144,8 @@ public class SubstitutionGuard private constructor(
      */
     private fun isSameTerm(a: String, b: String): Boolean {
         if (Text.isSameWord(a, b)) return true
+        val groups = groupsOf[a]
+        if (groups != null && groupsOf[b]?.any { it in groups } == true) return true
         val unitA = units[a] ?: return false
         return unitA == units[b]
     }
@@ -162,7 +177,31 @@ public class SubstitutionGuard private constructor(
             units: Map<String, MeasurementUnit> = Vocabulary.UNITS,
             maxTokens: Int? = null,
         ): SubstitutionGuard =
-            SubstitutionGuard(minTokens, stopwords, units, maxTokens, headMinTokens)
+            SubstitutionGuard(
+                minTokens, stopwords, units, maxTokens, headMinTokens, Vocabulary.INTERCHANGEABLE,
+            )
+
+        /**
+         * The guard reading every list it needs from [vocabulary].
+         *
+         * [headMinTokens] is the separate floor [withHeadFloor] describes, and [maxTokens] the bound the
+         * class documentation does. Both are off unless passed.
+         *
+         * @throws IllegalArgumentException if [headMinTokens] or [maxTokens] is below [minTokens].
+         */
+        public fun from(
+            vocabulary: GuardVocabulary,
+            minTokens: Int = DEFAULT_MIN_TOKENS,
+            headMinTokens: Int? = null,
+            maxTokens: Int? = null,
+        ): SubstitutionGuard = SubstitutionGuard(
+            minTokens,
+            vocabulary.stopwords,
+            vocabulary.units,
+            maxTokens,
+            headMinTokens,
+            vocabulary.interchangeable,
+        )
 
         /** The floor [withHeadFloor] uses off the head: two agreeing content words in order. */
         public const val SHORT_QUESTION_MIN_TOKENS: Int = 3

@@ -22,10 +22,21 @@ package dev.kmemo.guard
  * `[mysql, better, postgres]`. Without this test the guard rejects every fronted prepositional
  * phrase whose sentence happens to contain a cue word, which is a paid API call for nothing.
  */
-public class DirectionGuard(
-    private val cues: Set<String> = Vocabulary.DIRECTIONAL_CUES,
-    private val stopwords: Set<String> = Vocabulary.STOPWORDS,
+public class DirectionGuard private constructor(
+    private val cues: Set<String>,
+    private val stopwords: Set<String>,
+    private val coordinators: Set<String>,
+    private val comparators: Set<String>,
 ) : MatchGuard {
+
+    /** The guard with English coordinators. Use [from] to read every list from one pack. */
+    public constructor(
+        cues: Set<String> = Vocabulary.DIRECTIONAL_CUES,
+        stopwords: Set<String> = Vocabulary.STOPWORDS,
+    ) : this(cues, stopwords, Vocabulary.COORDINATORS, Vocabulary.COMPARATORS)
+
+    /** The English defaults, kept as a constructor compiled code can already refer to. */
+    public constructor() : this(Vocabulary.DIRECTIONAL_CUES, Vocabulary.STOPWORDS)
 
     override val name: String get() = "direction"
 
@@ -70,7 +81,7 @@ public class DirectionGuard(
         candidateTokens: List<String>,
     ): Boolean {
         val tokens = Text.tokens(text)
-        if ("than" in tokens) return false
+        if (tokens.any { it in comparators }) return false
 
         val firstDifference = queryTokens.indices.firstOrNull { queryTokens[it] != candidateTokens[it] }
             ?: return false
@@ -80,7 +91,7 @@ public class DirectionGuard(
         // "x <coordinator> y" or "y <coordinator> x", anywhere, in either order.
         for (i in 0..tokens.size - 3) {
             val ends = setOf(tokens[i], tokens[i + 2])
-            if (ends == setOf(x, y) && tokens[i + 1] in SYMMETRIC_COORDINATORS) return true
+            if (ends == setOf(x, y) && tokens[i + 1] in coordinators) return true
         }
         return false
     }
@@ -102,8 +113,13 @@ public class DirectionGuard(
         return (a + a).windowed(b.size).any { it == b }
     }
 
-    private companion object {
-        /** Words that list alternatives rather than rank one against another. */
-        private val SYMMETRIC_COORDINATORS = setOf("or", "vs", "versus", "between")
+    public companion object {
+        /** The guard reading every list it needs from [vocabulary]. */
+        public fun from(vocabulary: GuardVocabulary): DirectionGuard = DirectionGuard(
+            vocabulary.directionalCues,
+            vocabulary.stopwords,
+            vocabulary.coordinators,
+            vocabulary.comparators,
+        )
     }
 }

@@ -87,6 +87,17 @@ public object Vocabularies {
             "secondo" to "second", "secondi" to "second", "minuto" to "minute", "minuti" to "minute",
             "ora" to "hour", "ore" to "hour", "giorno" to "day", "giorni" to "day",
         ),
+        abbreviations = setOf(
+            "vs", "ecc", "es", "sig", "sigg", "dott", "prof",
+            "ing", "avv", "pag", "art", "ca", "no", "al",
+        ),
+        coordinators = setOf("o", "oppure", "vs", "versus", "tra", "fra"),
+        // "di" also ranks ("migliore di"), and it is far too common to mark anything.
+        comparators = setOf("rispetto"),
+        framingMarkers = setOf(
+            "io", "mi", "me", "mio", "mia", "miei", "mie", "noi", "ci", "nostro", "nostra", "nostri", "nostre",
+            "o", "oppure", "altrimenti", "qualsiasi", "qualunque", "qualcosa",
+        ),
     )
 
     /** Spanish. */
@@ -147,6 +158,16 @@ public object Vocabularies {
             "segundo" to "second", "segundos" to "second", "minuto" to "minute", "minutos" to "minute",
             "hora" to "hour", "horas" to "hour", "día" to "day", "días" to "day",
         ),
+        abbreviations = setOf(
+            "vs", "etc", "ej", "sr", "sra", "dr", "dra",
+            "prof", "pág", "núm", "art", "aprox", "no", "al",
+        ),
+        coordinators = setOf("o", "u", "vs", "versus", "entre"),
+        comparators = setOf("que"),
+        framingMarkers = setOf(
+            "yo", "me", "mi", "mis", "mío", "mía", "nosotros", "nos", "nuestro", "nuestra", "nuestros", "nuestras",
+            "o", "u", "cualquier", "cualquiera", "algo",
+        ),
     )
 
     /** German. */
@@ -205,6 +226,16 @@ public object Vocabularies {
             "pfund" to "pound", "liter" to "liter", "dollar" to "usd",
             "sekunde" to "second", "sekunden" to "second", "minute" to "minute", "minuten" to "minute",
             "stunde" to "hour", "stunden" to "hour", "tag" to "day", "tage" to "day",
+        ),
+        abbreviations = setOf(
+            "vs", "usw", "bzw", "ca", "hr", "fr", "dr", "prof",
+            "nr", "str", "abs", "evtl", "ggf", "inkl", "al",
+        ),
+        coordinators = setOf("oder", "vs", "versus", "zwischen"),
+        comparators = setOf("als"),
+        framingMarkers = setOf(
+            "ich", "mich", "mir", "mein", "meine", "meinen", "meinem", "meiner", "wir", "uns", "unser", "unsere",
+            "oder", "entweder", "sonst", "irgendein", "irgendetwas",
         ),
     )
 
@@ -265,6 +296,13 @@ public object Vocabularies {
             "livre" to "pound", "livres" to "pound", "litre" to "liter", "litres" to "liter",
             "seconde" to "second", "secondes" to "second", "heure" to "hour", "heures" to "hour",
             "jour" to "day", "jours" to "day", "semaine" to "week", "semaines" to "week",
+        ),
+        abbreviations = setOf("vs", "etc", "ex", "mme", "mlle", "dr", "prof", "p", "env", "art", "no", "al"),
+        coordinators = setOf("ou", "vs", "versus", "entre"),
+        comparators = setOf("que"),
+        framingMarkers = setOf(
+            "je", "j", "me", "moi", "mon", "ma", "mes", "nous", "notre", "nos",
+            "ou", "sinon", "quelconque", "quelque",
         ),
     )
 

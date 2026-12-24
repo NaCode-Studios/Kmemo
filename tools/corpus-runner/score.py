@@ -31,6 +31,12 @@ SPEC = HERE.parent.parent / "spec"
 
 Z_95 = 1.959964
 
+CHAINS = {
+    "standard": kg.STANDARD,
+    "short-questions": kg.SHORT_QUESTIONS,
+    "public-questions": kg.PUBLIC_QUESTIONS,
+}
+
 
 def wilson95(successes: int, trials: int) -> tuple[float, float]:
     if trials == 0:
@@ -115,12 +121,12 @@ def main() -> int:
                         help="a corpus file conforming to spec/corpus/SCHEMA.json; repeatable")
     parser.add_argument("--vocabulary", type=Path, default=SPEC / "vocabulary" / "en.json")
     parser.add_argument("--vectors", action="store_true", help="check the conformance vectors")
-    parser.add_argument("--chain", choices=["standard", "short-questions"], default="standard")
+    parser.add_argument("--chain", choices=list(CHAINS), default="standard")
     parser.add_argument("--json", type=Path, help="write the scores here as JSON")
     args = parser.parse_args()
 
     vocabulary = kg.Vocabulary.load(args.vocabulary)
-    chain = kg.STANDARD if args.chain == "standard" else kg.SHORT_QUESTIONS
+    chain = CHAINS[args.chain]
 
     failures = check_vectors(vocabulary) if args.vectors else 0
 

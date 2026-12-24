@@ -425,6 +425,118 @@
         },
         {
             "guard": "numeric",
+            "query": "which is the largest city in northern europe",
+            "candidate": "which is the biggest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "numeric",
+            "query": "which is the biggest city in northern europe",
+            "candidate": "which is the largest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "numeric",
+            "query": "what is the impact of caffeine on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "numeric",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the impact of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "numeric",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the effect of alcohol on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "numeric",
+            "query": "what is the effect of alcohol on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "numeric",
+            "query": "Should I learn Python or Java first?",
+            "candidate": "should i learn python or Java before Kotlin?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "numeric",
+            "query": "should i learn python or Java before Kotlin?",
+            "candidate": "Should I learn Python or Java first?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "numeric",
+            "query": "Is the Indian economy growing",
+            "candidate": "Is the economy of India growing in Asia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "numeric",
+            "query": "Is the economy of India growing in Asia",
+            "candidate": "Is the Indian economy growing",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "numeric",
+            "query": "What is the capital of Niger",
+            "candidate": "What is the capital of Nigeria",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "numeric",
+            "query": "What is the capital of Nigeria",
+            "candidate": "What is the capital of Niger",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "numeric",
+            "query": "How big is the Gambia",
+            "candidate": "How big is the Zambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "numeric",
+            "query": "How big is the Zambia",
+            "candidate": "How big is the Gambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "numeric",
+            "query": "London is further north than Paris in winter",
+            "candidate": "Paris is further north than London in winter",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "numeric",
+            "query": "Paris is further north than London in winter",
+            "candidate": "London is further north than Paris in winter",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "numeric",
             "query": "Write a haiku about the ocean",
             "candidate": "Write a sonnet about the ocean",
             "reject": false,
@@ -1134,6 +1246,118 @@
             "guard": "unit",
             "query": "how do i read a csv in pandas",
             "candidate": "how do i raed a csv in pandas",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "unit",
+            "query": "which is the largest city in northern europe",
+            "candidate": "which is the biggest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "unit",
+            "query": "which is the biggest city in northern europe",
+            "candidate": "which is the largest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "unit",
+            "query": "what is the impact of caffeine on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "unit",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the impact of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "unit",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the effect of alcohol on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "unit",
+            "query": "what is the effect of alcohol on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "unit",
+            "query": "Should I learn Python or Java first?",
+            "candidate": "should i learn python or Java before Kotlin?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "unit",
+            "query": "should i learn python or Java before Kotlin?",
+            "candidate": "Should I learn Python or Java first?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "unit",
+            "query": "Is the Indian economy growing",
+            "candidate": "Is the economy of India growing in Asia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "unit",
+            "query": "Is the economy of India growing in Asia",
+            "candidate": "Is the Indian economy growing",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "unit",
+            "query": "What is the capital of Niger",
+            "candidate": "What is the capital of Nigeria",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "unit",
+            "query": "What is the capital of Nigeria",
+            "candidate": "What is the capital of Niger",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "unit",
+            "query": "How big is the Gambia",
+            "candidate": "How big is the Zambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "unit",
+            "query": "How big is the Zambia",
+            "candidate": "How big is the Gambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "unit",
+            "query": "London is further north than Paris in winter",
+            "candidate": "Paris is further north than London in winter",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "unit",
+            "query": "Paris is further north than London in winter",
+            "candidate": "London is further north than Paris in winter",
             "reject": false,
             "reason": null
         },
@@ -1853,6 +2077,118 @@
         },
         {
             "guard": "temporal",
+            "query": "which is the largest city in northern europe",
+            "candidate": "which is the biggest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "temporal",
+            "query": "which is the biggest city in northern europe",
+            "candidate": "which is the largest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "temporal",
+            "query": "what is the impact of caffeine on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "temporal",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the impact of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "temporal",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the effect of alcohol on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "temporal",
+            "query": "what is the effect of alcohol on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "temporal",
+            "query": "Should I learn Python or Java first?",
+            "candidate": "should i learn python or Java before Kotlin?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "temporal",
+            "query": "should i learn python or Java before Kotlin?",
+            "candidate": "Should I learn Python or Java first?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "temporal",
+            "query": "Is the Indian economy growing",
+            "candidate": "Is the economy of India growing in Asia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "temporal",
+            "query": "Is the economy of India growing in Asia",
+            "candidate": "Is the Indian economy growing",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "temporal",
+            "query": "What is the capital of Niger",
+            "candidate": "What is the capital of Nigeria",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "temporal",
+            "query": "What is the capital of Nigeria",
+            "candidate": "What is the capital of Niger",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "temporal",
+            "query": "How big is the Gambia",
+            "candidate": "How big is the Zambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "temporal",
+            "query": "How big is the Zambia",
+            "candidate": "How big is the Gambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "temporal",
+            "query": "London is further north than Paris in winter",
+            "candidate": "Paris is further north than London in winter",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "temporal",
+            "query": "Paris is further north than London in winter",
+            "candidate": "London is further north than Paris in winter",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "temporal",
             "query": "Write a haiku about the ocean",
             "candidate": "Write a sonnet about the ocean",
             "reject": false,
@@ -2562,6 +2898,118 @@
             "guard": "negation",
             "query": "how do i read a csv in pandas",
             "candidate": "how do i raed a csv in pandas",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "negation",
+            "query": "which is the largest city in northern europe",
+            "candidate": "which is the biggest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "negation",
+            "query": "which is the biggest city in northern europe",
+            "candidate": "which is the largest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "negation",
+            "query": "what is the impact of caffeine on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "negation",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the impact of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "negation",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the effect of alcohol on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "negation",
+            "query": "what is the effect of alcohol on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "negation",
+            "query": "Should I learn Python or Java first?",
+            "candidate": "should i learn python or Java before Kotlin?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "negation",
+            "query": "should i learn python or Java before Kotlin?",
+            "candidate": "Should I learn Python or Java first?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "negation",
+            "query": "Is the Indian economy growing",
+            "candidate": "Is the economy of India growing in Asia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "negation",
+            "query": "Is the economy of India growing in Asia",
+            "candidate": "Is the Indian economy growing",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "negation",
+            "query": "What is the capital of Niger",
+            "candidate": "What is the capital of Nigeria",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "negation",
+            "query": "What is the capital of Nigeria",
+            "candidate": "What is the capital of Niger",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "negation",
+            "query": "How big is the Gambia",
+            "candidate": "How big is the Zambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "negation",
+            "query": "How big is the Zambia",
+            "candidate": "How big is the Gambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "negation",
+            "query": "London is further north than Paris in winter",
+            "candidate": "Paris is further north than London in winter",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "negation",
+            "query": "Paris is further north than London in winter",
+            "candidate": "London is further north than Paris in winter",
             "reject": false,
             "reason": null
         },
@@ -3281,6 +3729,118 @@
         },
         {
             "guard": "antonym",
+            "query": "which is the largest city in northern europe",
+            "candidate": "which is the biggest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "antonym",
+            "query": "which is the biggest city in northern europe",
+            "candidate": "which is the largest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "antonym",
+            "query": "what is the impact of caffeine on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "antonym",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the impact of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "antonym",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the effect of alcohol on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "antonym",
+            "query": "what is the effect of alcohol on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "antonym",
+            "query": "Should I learn Python or Java first?",
+            "candidate": "should i learn python or Java before Kotlin?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "antonym",
+            "query": "should i learn python or Java before Kotlin?",
+            "candidate": "Should I learn Python or Java first?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "antonym",
+            "query": "Is the Indian economy growing",
+            "candidate": "Is the economy of India growing in Asia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "antonym",
+            "query": "Is the economy of India growing in Asia",
+            "candidate": "Is the Indian economy growing",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "antonym",
+            "query": "What is the capital of Niger",
+            "candidate": "What is the capital of Nigeria",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "antonym",
+            "query": "What is the capital of Nigeria",
+            "candidate": "What is the capital of Niger",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "antonym",
+            "query": "How big is the Gambia",
+            "candidate": "How big is the Zambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "antonym",
+            "query": "How big is the Zambia",
+            "candidate": "How big is the Gambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "antonym",
+            "query": "London is further north than Paris in winter",
+            "candidate": "Paris is further north than London in winter",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "antonym",
+            "query": "Paris is further north than London in winter",
+            "candidate": "London is further north than Paris in winter",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "antonym",
             "query": "Write a haiku about the ocean",
             "candidate": "Write a sonnet about the ocean",
             "reject": false,
@@ -3992,6 +4552,118 @@
             "candidate": "how do i raed a csv in pandas",
             "reject": false,
             "reason": null
+        },
+        {
+            "guard": "entity",
+            "query": "which is the largest city in northern europe",
+            "candidate": "which is the biggest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "entity",
+            "query": "which is the biggest city in northern europe",
+            "candidate": "which is the largest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "entity",
+            "query": "what is the impact of caffeine on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "entity",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the impact of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "entity",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the effect of alcohol on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "entity",
+            "query": "what is the effect of alcohol on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "entity",
+            "query": "Should I learn Python or Java first?",
+            "candidate": "should i learn python or Java before Kotlin?",
+            "reject": true,
+            "reason": "named entities swapped: query says [python] where cached prompt says [kotlin]"
+        },
+        {
+            "guard": "entity",
+            "query": "should i learn python or Java before Kotlin?",
+            "candidate": "Should I learn Python or Java first?",
+            "reject": true,
+            "reason": "named entities swapped: query says [kotlin] where cached prompt says [python]"
+        },
+        {
+            "guard": "entity",
+            "query": "Is the Indian economy growing",
+            "candidate": "Is the economy of India growing in Asia",
+            "reject": true,
+            "reason": "named entities swapped: query says [indian] where cached prompt says [india, asia]"
+        },
+        {
+            "guard": "entity",
+            "query": "Is the economy of India growing in Asia",
+            "candidate": "Is the Indian economy growing",
+            "reject": true,
+            "reason": "named entities swapped: query says [india, asia] where cached prompt says [indian]"
+        },
+        {
+            "guard": "entity",
+            "query": "What is the capital of Niger",
+            "candidate": "What is the capital of Nigeria",
+            "reject": true,
+            "reason": "named entities swapped: query says [niger] where cached prompt says [nigeria]"
+        },
+        {
+            "guard": "entity",
+            "query": "What is the capital of Nigeria",
+            "candidate": "What is the capital of Niger",
+            "reject": true,
+            "reason": "named entities swapped: query says [nigeria] where cached prompt says [niger]"
+        },
+        {
+            "guard": "entity",
+            "query": "How big is the Gambia",
+            "candidate": "How big is the Zambia",
+            "reject": true,
+            "reason": "named entities swapped: query says [gambia] where cached prompt says [zambia]"
+        },
+        {
+            "guard": "entity",
+            "query": "How big is the Zambia",
+            "candidate": "How big is the Gambia",
+            "reject": true,
+            "reason": "named entities swapped: query says [zambia] where cached prompt says [gambia]"
+        },
+        {
+            "guard": "entity",
+            "query": "London is further north than Paris in winter",
+            "candidate": "Paris is further north than London in winter",
+            "reject": true,
+            "reason": "named entities swapped: query says [paris] where cached prompt says [london]"
+        },
+        {
+            "guard": "entity",
+            "query": "Paris is further north than London in winter",
+            "candidate": "London is further north than Paris in winter",
+            "reject": true,
+            "reason": "named entities swapped: query says [london] where cached prompt says [paris]"
         },
         {
             "guard": "entity",
@@ -4709,6 +5381,118 @@
         },
         {
             "guard": "substitution",
+            "query": "which is the largest city in northern europe",
+            "candidate": "which is the biggest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "substitution",
+            "query": "which is the biggest city in northern europe",
+            "candidate": "which is the largest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "substitution",
+            "query": "what is the impact of caffeine on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "substitution",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the impact of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "substitution",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the effect of alcohol on deep sleep",
+            "reject": true,
+            "reason": "one term substituted: query says 'caffeine' where cached prompt says 'alcohol'"
+        },
+        {
+            "guard": "substitution",
+            "query": "what is the effect of alcohol on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": true,
+            "reason": "one term substituted: query says 'alcohol' where cached prompt says 'caffeine'"
+        },
+        {
+            "guard": "substitution",
+            "query": "Should I learn Python or Java first?",
+            "candidate": "should i learn python or Java before Kotlin?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "substitution",
+            "query": "should i learn python or Java before Kotlin?",
+            "candidate": "Should I learn Python or Java first?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "substitution",
+            "query": "Is the Indian economy growing",
+            "candidate": "Is the economy of India growing in Asia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "substitution",
+            "query": "Is the economy of India growing in Asia",
+            "candidate": "Is the Indian economy growing",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "substitution",
+            "query": "What is the capital of Niger",
+            "candidate": "What is the capital of Nigeria",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "substitution",
+            "query": "What is the capital of Nigeria",
+            "candidate": "What is the capital of Niger",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "substitution",
+            "query": "How big is the Gambia",
+            "candidate": "How big is the Zambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "substitution",
+            "query": "How big is the Zambia",
+            "candidate": "How big is the Gambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "substitution",
+            "query": "London is further north than Paris in winter",
+            "candidate": "Paris is further north than London in winter",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "substitution",
+            "query": "Paris is further north than London in winter",
+            "candidate": "London is further north than Paris in winter",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "substitution",
             "query": "Write a haiku about the ocean",
             "candidate": "Write a sonnet about the ocean",
             "reject": false,
@@ -5418,6 +6202,118 @@
             "guard": "scope",
             "query": "how do i read a csv in pandas",
             "candidate": "how do i raed a csv in pandas",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "scope",
+            "query": "which is the largest city in northern europe",
+            "candidate": "which is the biggest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "scope",
+            "query": "which is the biggest city in northern europe",
+            "candidate": "which is the largest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "scope",
+            "query": "what is the impact of caffeine on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "scope",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the impact of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "scope",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the effect of alcohol on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "scope",
+            "query": "what is the effect of alcohol on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "scope",
+            "query": "Should I learn Python or Java first?",
+            "candidate": "should i learn python or Java before Kotlin?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "scope",
+            "query": "should i learn python or Java before Kotlin?",
+            "candidate": "Should I learn Python or Java first?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "scope",
+            "query": "Is the Indian economy growing",
+            "candidate": "Is the economy of India growing in Asia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "scope",
+            "query": "Is the economy of India growing in Asia",
+            "candidate": "Is the Indian economy growing",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "scope",
+            "query": "What is the capital of Niger",
+            "candidate": "What is the capital of Nigeria",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "scope",
+            "query": "What is the capital of Nigeria",
+            "candidate": "What is the capital of Niger",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "scope",
+            "query": "How big is the Gambia",
+            "candidate": "How big is the Zambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "scope",
+            "query": "How big is the Zambia",
+            "candidate": "How big is the Gambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "scope",
+            "query": "London is further north than Paris in winter",
+            "candidate": "Paris is further north than London in winter",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "scope",
+            "query": "Paris is further north than London in winter",
+            "candidate": "London is further north than Paris in winter",
             "reject": false,
             "reason": null
         },
@@ -6137,6 +7033,118 @@
         },
         {
             "guard": "direction",
+            "query": "which is the largest city in northern europe",
+            "candidate": "which is the biggest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "direction",
+            "query": "which is the biggest city in northern europe",
+            "candidate": "which is the largest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "direction",
+            "query": "what is the impact of caffeine on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "direction",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the impact of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "direction",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the effect of alcohol on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "direction",
+            "query": "what is the effect of alcohol on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "direction",
+            "query": "Should I learn Python or Java first?",
+            "candidate": "should i learn python or Java before Kotlin?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "direction",
+            "query": "should i learn python or Java before Kotlin?",
+            "candidate": "Should I learn Python or Java first?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "direction",
+            "query": "Is the Indian economy growing",
+            "candidate": "Is the economy of India growing in Asia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "direction",
+            "query": "Is the economy of India growing in Asia",
+            "candidate": "Is the Indian economy growing",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "direction",
+            "query": "What is the capital of Niger",
+            "candidate": "What is the capital of Nigeria",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "direction",
+            "query": "What is the capital of Nigeria",
+            "candidate": "What is the capital of Niger",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "direction",
+            "query": "How big is the Gambia",
+            "candidate": "How big is the Zambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "direction",
+            "query": "How big is the Zambia",
+            "candidate": "How big is the Gambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "direction",
+            "query": "London is further north than Paris in winter",
+            "candidate": "Paris is further north than London in winter",
+            "reject": true,
+            "reason": "same terms in reversed order around a comparison or conversion: [london, further, north, paris, winter] vs [paris, further, north, london, winter]"
+        },
+        {
+            "guard": "direction",
+            "query": "Paris is further north than London in winter",
+            "candidate": "London is further north than Paris in winter",
+            "reject": true,
+            "reason": "same terms in reversed order around a comparison or conversion: [paris, further, north, london, winter] vs [london, further, north, paris, winter]"
+        },
+        {
+            "guard": "direction",
             "query": "Write a haiku about the ocean",
             "candidate": "Write a sonnet about the ocean",
             "reject": false,
@@ -6851,6 +7859,118 @@
         },
         {
             "guard": "sub-span",
+            "query": "which is the largest city in northern europe",
+            "candidate": "which is the biggest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "sub-span",
+            "query": "which is the biggest city in northern europe",
+            "candidate": "which is the largest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "sub-span",
+            "query": "what is the impact of caffeine on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "sub-span",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the impact of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "sub-span",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the effect of alcohol on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "sub-span",
+            "query": "what is the effect of alcohol on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "sub-span",
+            "query": "Should I learn Python or Java first?",
+            "candidate": "should i learn python or Java before Kotlin?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "sub-span",
+            "query": "should i learn python or Java before Kotlin?",
+            "candidate": "Should I learn Python or Java first?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "sub-span",
+            "query": "Is the Indian economy growing",
+            "candidate": "Is the economy of India growing in Asia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "sub-span",
+            "query": "Is the economy of India growing in Asia",
+            "candidate": "Is the Indian economy growing",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "sub-span",
+            "query": "What is the capital of Niger",
+            "candidate": "What is the capital of Nigeria",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "sub-span",
+            "query": "What is the capital of Nigeria",
+            "candidate": "What is the capital of Niger",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "sub-span",
+            "query": "How big is the Gambia",
+            "candidate": "How big is the Zambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "sub-span",
+            "query": "How big is the Zambia",
+            "candidate": "How big is the Gambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "sub-span",
+            "query": "London is further north than Paris in winter",
+            "candidate": "Paris is further north than London in winter",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "sub-span",
+            "query": "Paris is further north than London in winter",
+            "candidate": "London is further north than Paris in winter",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "sub-span",
             "query": "Write a haiku about the ocean",
             "candidate": "Write a sonnet about the ocean",
             "reject": false,
@@ -7560,6 +8680,118 @@
             "guard": "lexical-divergence",
             "query": "how do i read a csv in pandas",
             "candidate": "how do i raed a csv in pandas",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "lexical-divergence",
+            "query": "which is the largest city in northern europe",
+            "candidate": "which is the biggest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "lexical-divergence",
+            "query": "which is the biggest city in northern europe",
+            "candidate": "which is the largest city in northern europe",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "lexical-divergence",
+            "query": "what is the impact of caffeine on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "lexical-divergence",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the impact of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "lexical-divergence",
+            "query": "what is the effect of caffeine on deep sleep",
+            "candidate": "what is the effect of alcohol on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "lexical-divergence",
+            "query": "what is the effect of alcohol on deep sleep",
+            "candidate": "what is the effect of caffeine on deep sleep",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "lexical-divergence",
+            "query": "Should I learn Python or Java first?",
+            "candidate": "should i learn python or Java before Kotlin?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "lexical-divergence",
+            "query": "should i learn python or Java before Kotlin?",
+            "candidate": "Should I learn Python or Java first?",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "lexical-divergence",
+            "query": "Is the Indian economy growing",
+            "candidate": "Is the economy of India growing in Asia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "lexical-divergence",
+            "query": "Is the economy of India growing in Asia",
+            "candidate": "Is the Indian economy growing",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "lexical-divergence",
+            "query": "What is the capital of Niger",
+            "candidate": "What is the capital of Nigeria",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "lexical-divergence",
+            "query": "What is the capital of Nigeria",
+            "candidate": "What is the capital of Niger",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "lexical-divergence",
+            "query": "How big is the Gambia",
+            "candidate": "How big is the Zambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "lexical-divergence",
+            "query": "How big is the Zambia",
+            "candidate": "How big is the Gambia",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "lexical-divergence",
+            "query": "London is further north than Paris in winter",
+            "candidate": "Paris is further north than London in winter",
+            "reject": false,
+            "reason": null
+        },
+        {
+            "guard": "lexical-divergence",
+            "query": "Paris is further north than London in winter",
+            "candidate": "London is further north than Paris in winter",
             "reject": false,
             "reason": null
         },

@@ -191,6 +191,13 @@ that many consecutive tokens, none of them a stopword, has exactly those initial
 bounds are load-bearing. At two letters `US` is spelled out by *use software* and every `US`/`UK` swap
 is waved through. Requiring content words stops `API` finding *a programming interface*.
 
+An optional variant compares names whatever their case or ending, for questions typed quickly by the
+public. It drops an exclusive entity as well when the other prompt has a token that is the same name: an
+equal token, for an entity of at least **3** characters, or one that shares a stem of at least **4** and
+differs only by an ending in `nameSuffixes` on either side. Entities with a digit in them are never
+forgiven, and neither is one found only as the capitalized word that opens the other prompt, because that
+is what a swap of two names looks like from one side. The vectors describe the rule without the variant.
+
 ### `substitution`
 
 Reject when the two prompts have the same content words in the same order and differ in exactly one
@@ -198,8 +205,8 @@ position.
 
 Take `contentTokens` of each side. Accept when the lengths differ, when the length is below the floor
 (**4**), or when a maximum is configured and the length exceeds it. Walk the two lists in step; a
-position counts as differing when the two tokens are neither `sameWord` nor two spellings of one unit.
-Accept when the number of differing positions is not exactly one; otherwise reject.
+position counts as differing when the two tokens are not `sameWord`, not two spellings of one unit, and
+not in one of the `interchangeable` groups together. Accept when the number of differing positions is not exactly one; otherwise reject.
 
 The floor is a crossover between the evidence in the agreeing part, which grows with length, and the
 risk that the one differing position is a synonym rather than a swap, which does not. Four is
@@ -208,6 +215,10 @@ position is the first content word, which is where a question keeps its verb.
 
 The unit clause keeps this rule consistent with `unit`, which already knows `utc` and `gmt` are one
 offset. Without it the two rules would disagree about the same two tokens.
+
+The interchangeable groups hold generic words that ask for the same thing in a question, such as `best`
+and `greatest`. A word belongs in one only when no domain gives it a meaning of its own, and never when
+another rule reads it: a group that merged two units or two opposites would be a hole in that rule.
 
 ### `scope`
 
@@ -233,10 +244,10 @@ permutation is a rotation, so at that size the pair counts as a rotation only wh
 tokens is itself a cue: in `"how do I migrate in Rails"` the cue is one of the two content tokens, so
 the other cannot be its counterpart.
 
-**Listed as alternatives** means: the text contains no `than`, and, taking the first position at
+**Listed as alternatives** means: the text contains none of the pack's `comparators`, and, taking the first position at
 which the two content-token lists differ and calling those two tokens `x` and `y`, the raw token list
-contains `x`, a coordinator, `y` in three consecutive positions, in either order. The coordinators are
-`or`, `vs`, `versus`, `between`. Adjacency is required: an `or` elsewhere in the prompt has nothing to
+contains `x`, one of the pack's `coordinators`, `y` in three consecutive positions, in either order. In
+English the coordinators are `or`, `vs`, `versus`, `between` and the comparator is `than`. Adjacency is required: an `or` elsewhere in the prompt has nothing to
 do with the swap, and `"convert dollars to euros or pounds"` against `"convert euros to dollars or
 pounds"` is a reversed conversion with an unrelated alternative attached.
 
@@ -275,34 +286,15 @@ almost never, and the reason is in the corpora rather than in the rule: two prom
 are not a near miss anybody writes down, they are two unrelated questions, and they only ever reach a
 guard because an embedder proposed one for the other.
 
-## Implementation-defined data
+## The vocabulary pack
 
-Three lists are read by the rules above and are **not** in the vocabulary pack. They are hard-coded in
-the reference implementation, which means a non-English implementation cannot replace them without
-forking the rule. That is a finding about the guards rather than about this format, and it is recorded
-here rather than papered over.
+Every list a rule reads is in the pack, so a language is one object and no rule has to be forked for it.
+`abbreviations`, the words whose trailing period does not end a sentence, is there too. It is tokenizer
+data, but `entityTokens` gives a different answer without it, so an implementation needs the same list to
+reproduce the vectors.
 
-**Abbreviations** whose trailing period does not end a sentence, read by `entityTokens`:
-
-```
-vs etc eg ie mr mrs ms dr prof st jr sr inc ltd co fig vol no approx al
-```
-
-**Symmetric coordinators**, read by `direction`:
-
-```
-or vs versus between
-```
-
-**Framing markers**, read by `sub-span`:
-
-```
-i me my mine we us our ours or either otherwise whatever anything any
-```
-
-The first list is tokenizer data and belongs with the tokenizer. The other two are language markers
-and belong in the vocabulary pack; that they are not there is a gap, and moving them is a change to a
-public type rather than to a rule.
+A pack that leaves `nameSuffixes` or `interchangeable` empty is complete. Both only ever forgive, so
+leaving them out refuses more.
 
 ## Parameters
 
@@ -315,6 +307,8 @@ Every threshold a rule refers to, in one place, with the value the reference imp
 | `sameWord` | shortest rearrangement | 4 |
 | `entity` | shortest acronym tested for expansion | 3 |
 | `entity` | longest acronym tested for expansion | 6 |
+| `entity` | shortest name compared whatever its case, when the variant is used | 3 |
+| `entity` | shortest stem compared whatever its ending, when the variant is used | 4 |
 | `substitution` | content words needed | 4 |
 | `substitution` | content words needed for a head difference, when the variant is used | 4, against 3 elsewhere |
 | `substitution` | maximum content words, when bounded | 12 |
