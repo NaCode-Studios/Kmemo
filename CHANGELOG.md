@@ -83,6 +83,9 @@ Code written against `2.3` compiles unchanged and has to be recompiled. The type
 - The retrieval corpus is pinned to a commit and its hash is checked.
 - Gradle 9.9.4, Lettuce 7.9.0, Micrometer 1.17.1, SLF4J 2.0.20, OpenTelemetry 1.65.0, Spring Boot 4.1.1,
   Spring AI 2.0.2, LangChain4j 1.25.0, Kdrant 2.4.0, and `actions/setup-java` 6.
+- Six npm packages that run the JS tests, and `transformers` in two measuring scripts, are at versions without
+  known vulnerabilities. Neither is part of a published artifact. The two measurements were repeated and came
+  out the same.
 
 ## [2.3.0] - 2026-08-07
 

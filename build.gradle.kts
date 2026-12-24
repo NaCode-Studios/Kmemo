@@ -192,22 +192,25 @@ dependencies {
     dokka(project(":kmemo-guard-tck"))
 }
 
-// The Kotlin/JS toolchain resolves its own npm tooling, and three transitive packages carry advisories
-// with no fix on the line their consumers ask for. Each is forced to its patched version here rather
-// than left in the lock file with an explanation attached.
+// The Kotlin/JS toolchain resolves its own npm tooling to run the tests, and some of what it pulls in has
+// known vulnerabilities. Each of those packages is forced to its patched version here rather than left in
+// the lock file with an explanation attached. None of them reaches a published artifact.
 //
-// Forcing across a major is only safe because of what these are: a string-expansion function, a value
-// serializer and a text-diff library, none of whose signatures have moved. The JS and Wasm test suites
-// running on them is the evidence rather than the assumption.
+// Several are forced across a major, past what mocha asks for. What says that works is the JS and Wasm
+// test suites, which run on them.
 //
 // **This is where those versions are decided, not in the lock file.** `kotlin-js-store/yarn.lock` is
 // generated from here by `kotlinUpgradeYarnLock`, so a patch applied to the lock alone is undone by the
 // next build. `.github/dependabot.yml` says the same thing to Dependabot.
 plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin> {
     the<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnRootExtension>().apply {
-        resolution("brace-expansion", "5.0.8")
-        resolution("serialize-javascript", "7.0.5")
+        resolution("brace-expansion", "5.0.12")
+        resolution("cross-spawn", "7.1.1")
         resolution("diff", "8.0.3")
+        resolution("glob", "13.0.7")
+        resolution("js-yaml", "4.3.2")
+        resolution("minimatch", "11.0.8")
+        resolution("serialize-javascript", "7.1.3")
     }
 }
 
