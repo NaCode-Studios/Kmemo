@@ -1,0 +1,47 @@
+public abstract class dev/kmemo/tck/CacheStoreContract {
+	public fun <init> ()V
+	public final fun an entry keeps its tags through a round trip ()V
+	public final fun an entry past its ttl is never returned by search ()V
+	public final fun an entry past its ttl is not counted by size ()V
+	public final fun an entry that was never streamed comes back with no boundaries ()V
+	public final fun an entry with no tags is untouched by any tag invalidation ()V
+	public final fun an entry written by an undeclared embedder comes back undeclared ()V
+	public final fun clear can target a single scope ()V
+	public final fun clear with no scope empties the whole store ()V
+	public final fun concurrent reads and writes leave a consistent store ()V
+	public final fun concurrent writers all land ()V
+	protected abstract fun createStore-BwNAW2A (Lkotlin/time/Duration;)Ldev/kmemo/CacheStore;
+	public static synthetic fun createStore-BwNAW2A$default (Ldev/kmemo/tck/CacheStoreContract;Lkotlin/time/Duration;ILjava/lang/Object;)Ldev/kmemo/CacheStore;
+	protected final fun entry (Ljava/lang/String;Ljava/lang/String;[FLjava/lang/String;Lkotlin/time/Instant;Ljava/util/Set;Ljava/lang/String;Ljava/util/List;)Ldev/kmemo/CacheEntry;
+	public static synthetic fun entry$default (Ldev/kmemo/tck/CacheStoreContract;Ljava/lang/String;Ljava/lang/String;[FLjava/lang/String;Lkotlin/time/Instant;Ljava/util/Set;Ljava/lang/String;Ljava/util/List;ILjava/lang/Object;)Ldev/kmemo/CacheEntry;
+	protected final fun getClock ()Ldev/kmemo/tck/FakeClock;
+	protected fun getSupportsTagInvalidation ()Z
+	public final fun invalidateByTag can be scoped and leaves other scopes alone ()V
+	public final fun invalidateByTag on an unknown tag removes nothing and says so ()V
+	public final fun invalidateByTag removes only the entries carrying the tag ()V
+	public final fun put replaces the entry with the same id rather than duplicating it ()V
+	public final fun put stores an entry that search then finds ()V
+	public final fun remove deletes only its target ()V
+	public final fun remove reports whether an entry was actually there ()V
+	public final fun search keeps the best entries when the limit truncates ()V
+	public final fun search never returns more than the limit ()V
+	public final fun search on a scope with no entries is empty ()V
+	public final fun search only returns entries in the requested scope ()V
+	public final fun search returns the closest entries first ()V
+	public final fun search round-trips the chunk boundaries of a streamed answer ()V
+	public final fun search round-trips the embedder that wrote the entry ()V
+	public final fun search similarities are non-increasing ()V
+	public final fun size counts one scope and the whole store ()V
+	public final fun touch on a present entry is safe and keeps it findable ()V
+	public final fun touch on an absent id does nothing ()V
+	public final fun without a ttl an entry never expires ()V
+}
+
+public final class dev/kmemo/tck/FakeClock : kotlin/time/Clock {
+	public fun <init> ()V
+	public fun <init> (Lkotlin/time/Instant;)V
+	public synthetic fun <init> (Lkotlin/time/Instant;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun advance-LRDsOJo (J)V
+	public fun now ()Lkotlin/time/Instant;
+}
+

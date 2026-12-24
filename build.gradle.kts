@@ -162,9 +162,6 @@ apiValidation {
         enabled = true
     }
 
-    // kmemo-store-tck ships test-support code (an abstract JUnit test class), not a public runtime
-    // API, so it is not part of the binary-compatibility contract.
-    ignoredProjects.add("kmemo-store-tck")
     // kmemo-benchmarks is a JMH harness, not a published library — it has no public API to guard.
     ignoredProjects.add("kmemo-benchmarks")
     // kmemo-bom is a java-platform (dependency constraints only) — no code, no API to guard.

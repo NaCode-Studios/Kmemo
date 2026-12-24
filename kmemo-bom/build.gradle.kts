@@ -22,6 +22,7 @@ dependencies {
         api(project(":kmemo-embedder-local"))
         api(project(":kmemo-ktor"))
         api(project(":kmemo-guard-tck"))
+        api(project(":kmemo-store-tck"))
     }
 }
 

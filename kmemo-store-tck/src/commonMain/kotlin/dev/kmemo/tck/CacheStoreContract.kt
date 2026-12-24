@@ -6,6 +6,7 @@ import dev.kmemo.Embedder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.test.TestResult
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withContext
 import kotlin.time.Instant
@@ -62,7 +63,7 @@ public abstract class CacheStoreContract {
     // ---- put & search: the happy path ------------------------------------------------------------
 
     @Test
-    public fun `put stores an entry that search then finds`() = runTest {
+    public fun `put stores an entry that search then finds`(): TestResult = runTest {
         val store = createStore()
         store.put(entry("a", vector = floatArrayOf(1f, 0f)))
 
@@ -73,7 +74,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `put replaces the entry with the same id rather than duplicating it`() = runTest {
+    public fun `put replaces the entry with the same id rather than duplicating it`(): TestResult = runTest {
         val store = createStore()
         store.put(entry("a", response = "first"))
         store.put(entry("a", response = "second"))
@@ -89,7 +90,7 @@ public abstract class CacheStoreContract {
      * for every other value and forgets this one fails here rather than in production.
      */
     @Test
-    public fun `search round-trips the embedder that wrote the entry`() = runTest {
+    public fun `search round-trips the embedder that wrote the entry`(): TestResult = runTest {
         val store = createStore()
         store.put(entry("declared", embedder = "openai:text-embedding-3-small:1536"))
 
@@ -104,7 +105,7 @@ public abstract class CacheStoreContract {
      * unreadable rather than undeclared.
      */
     @Test
-    public fun `an entry written by an undeclared embedder comes back undeclared`() = runTest {
+    public fun `an entry written by an undeclared embedder comes back undeclared`(): TestResult = runTest {
         val store = createStore()
         store.put(entry("plain"))
 
@@ -118,7 +119,7 @@ public abstract class CacheStoreContract {
      * which is the entire reason a streaming caller would reach for the cache.
      */
     @Test
-    public fun `search round-trips the chunk boundaries of a streamed answer`() = runTest {
+    public fun `search round-trips the chunk boundaries of a streamed answer`(): TestResult = runTest {
         val store = createStore()
         store.put(entry("streamed", response = "abcdef", chunkLengths = listOf(2, 3, 1)))
 
@@ -128,7 +129,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `an entry that was never streamed comes back with no boundaries`() = runTest {
+    public fun `an entry that was never streamed comes back with no boundaries`(): TestResult = runTest {
         val store = createStore()
         store.put(entry("plain"))
 
@@ -136,7 +137,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `search returns the closest entries first`() = runTest {
+    public fun `search returns the closest entries first`(): TestResult = runTest {
         val store = createStore()
         store.put(entry("far", vector = floatArrayOf(0f, 1f)))
         store.put(entry("near", vector = floatArrayOf(1f, 0.1f)))
@@ -148,7 +149,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `search similarities are non-increasing`() = runTest {
+    public fun `search similarities are non-increasing`(): TestResult = runTest {
         val store = createStore()
         store.put(entry("far", vector = floatArrayOf(0f, 1f)))
         store.put(entry("near", vector = floatArrayOf(1f, 0.1f)))
@@ -160,7 +161,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `search never returns more than the limit`() = runTest {
+    public fun `search never returns more than the limit`(): TestResult = runTest {
         val store = createStore()
         repeat(5) { store.put(entry("id$it")) }
 
@@ -168,7 +169,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `search keeps the best entries when the limit truncates`() = runTest {
+    public fun `search keeps the best entries when the limit truncates`(): TestResult = runTest {
         val store = createStore()
         store.put(entry("far", vector = floatArrayOf(0f, 1f)))
         store.put(entry("near", vector = floatArrayOf(1f, 0.05f)))
@@ -182,7 +183,7 @@ public abstract class CacheStoreContract {
     // ---- scopes ----------------------------------------------------------------------------------
 
     @Test
-    public fun `search only returns entries in the requested scope`() = runTest {
+    public fun `search only returns entries in the requested scope`(): TestResult = runTest {
         val store = createStore()
         store.put(entry("a", scope = "gpt-4o"))
         store.put(entry("b", scope = "haiku"))
@@ -192,7 +193,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `search on a scope with no entries is empty`() = runTest {
+    public fun `search on a scope with no entries is empty`(): TestResult = runTest {
         val store = createStore()
         store.put(entry("a", scope = "one"))
 
@@ -200,7 +201,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `size counts one scope and the whole store`() = runTest {
+    public fun `size counts one scope and the whole store`(): TestResult = runTest {
         val store = createStore()
         store.put(entry("a", scope = "one"))
         store.put(entry("b", scope = "two"))
@@ -215,7 +216,7 @@ public abstract class CacheStoreContract {
     // ---- remove & clear --------------------------------------------------------------------------
 
     @Test
-    public fun `remove reports whether an entry was actually there`() = runTest {
+    public fun `remove reports whether an entry was actually there`(): TestResult = runTest {
         val store = createStore()
         store.put(entry("a"))
 
@@ -225,7 +226,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `remove deletes only its target`() = runTest {
+    public fun `remove deletes only its target`(): TestResult = runTest {
         val store = createStore()
         store.put(entry("a"))
         store.put(entry("b"))
@@ -236,7 +237,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `clear can target a single scope`() = runTest {
+    public fun `clear can target a single scope`(): TestResult = runTest {
         val store = createStore()
         store.put(entry("a", scope = "one"))
         store.put(entry("b", scope = "two"))
@@ -248,7 +249,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `clear with no scope empties the whole store`() = runTest {
+    public fun `clear with no scope empties the whole store`(): TestResult = runTest {
         val store = createStore()
         store.put(entry("a", scope = "one"))
         store.put(entry("b", scope = "two"))
@@ -261,7 +262,7 @@ public abstract class CacheStoreContract {
     // ---- touch -----------------------------------------------------------------------------------
 
     @Test
-    public fun `touch on a present entry is safe and keeps it findable`() = runTest {
+    public fun `touch on a present entry is safe and keeps it findable`(): TestResult = runTest {
         val store = createStore()
         store.put(entry("a"))
 
@@ -272,7 +273,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `touch on an absent id does nothing`() = runTest {
+    public fun `touch on an absent id does nothing`(): TestResult = runTest {
         val store = createStore()
 
         store.touch("ghost") // must not throw, must not create anything
@@ -283,7 +284,7 @@ public abstract class CacheStoreContract {
     // ---- TTL -------------------------------------------------------------------------------------
 
     @Test
-    public fun `an entry past its ttl is never returned by search`() = runTest {
+    public fun `an entry past its ttl is never returned by search`(): TestResult = runTest {
         val store = createStore(ttl = 1.hours)
         store.put(entry("a", createdAt = clock.now()))
 
@@ -295,7 +296,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `an entry past its ttl is not counted by size`() = runTest {
+    public fun `an entry past its ttl is not counted by size`(): TestResult = runTest {
         val store = createStore(ttl = 1.hours)
         store.put(entry("a", createdAt = clock.now()))
 
@@ -305,7 +306,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `without a ttl an entry never expires`() = runTest {
+    public fun `without a ttl an entry never expires`(): TestResult = runTest {
         val store = createStore(ttl = null)
         store.put(entry("a", createdAt = clock.now()))
 
@@ -317,7 +318,7 @@ public abstract class CacheStoreContract {
     // ---- concurrency -----------------------------------------------------------------------------
 
     @Test
-    public fun `concurrent writers all land`() = runTest {
+    public fun `concurrent writers all land`(): TestResult = runTest {
         val store = createStore()
 
         // Real threads, so a store that is not actually concurrency-safe is caught here rather than
@@ -331,7 +332,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `concurrent reads and writes leave a consistent store`() = runTest {
+    public fun `concurrent reads and writes leave a consistent store`(): TestResult = runTest {
         val store = createStore()
         repeat(50) { store.put(entry("seed$it")) }
 
@@ -356,7 +357,7 @@ public abstract class CacheStoreContract {
     protected open val supportsTagInvalidation: Boolean get() = true
 
     @Test
-    public fun `invalidateByTag removes only the entries carrying the tag`() = runTest {
+    public fun `invalidateByTag removes only the entries carrying the tag`(): TestResult = runTest {
         val store = createStore()
         store.put(entry("a", tags = setOf("price-list")))
         store.put(entry("b", tags = setOf("price-list", "policy")))
@@ -377,7 +378,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `invalidateByTag can be scoped and leaves other scopes alone`() = runTest {
+    public fun `invalidateByTag can be scoped and leaves other scopes alone`(): TestResult = runTest {
         if (!supportsTagInvalidation) return@runTest
         val store = createStore()
         store.put(entry("a", scope = "one", tags = setOf("shared")))
@@ -391,7 +392,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `invalidateByTag on an unknown tag removes nothing and says so`() = runTest {
+    public fun `invalidateByTag on an unknown tag removes nothing and says so`(): TestResult = runTest {
         if (!supportsTagInvalidation) return@runTest
         val store = createStore()
         store.put(entry("a", tags = setOf("price-list")))
@@ -401,7 +402,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `an entry keeps its tags through a round trip`() = runTest {
+    public fun `an entry keeps its tags through a round trip`(): TestResult = runTest {
         if (!supportsTagInvalidation) return@runTest
         val store = createStore()
         store.put(entry("a", tags = setOf("alpha", "beta")))
@@ -412,7 +413,7 @@ public abstract class CacheStoreContract {
     }
 
     @Test
-    public fun `an entry with no tags is untouched by any tag invalidation`() = runTest {
+    public fun `an entry with no tags is untouched by any tag invalidation`(): TestResult = runTest {
         if (!supportsTagInvalidation) return@runTest
         val store = createStore()
         store.put(entry("a"))

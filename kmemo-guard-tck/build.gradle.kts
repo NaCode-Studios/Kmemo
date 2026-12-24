@@ -16,11 +16,8 @@ kotlin {
     }
 }
 
-// The guard conformance suite, and the reason it is **published** rather than kept in the test tree
-// like kmemo-store-tck. `MatchGuard` has been a public interface since 1.0, so a third party could
-// always write a guard; what they could not do is find out whether it was any good. A harness that
-// only exists inside this repository answers that for nobody. The question the milestone poses is
-// "what does a consumer's build have to add in order to use it", and the answer here is one test
+// The conformance suite for a guard. It is published because `MatchGuard` is a public interface: a guard
+// written outside this repository needs a way to find out whether it is any good, and that takes one test
 // dependency:
 //
 //     testImplementation("io.github.nacode-studios:kmemo-guard-tck:<version>")
