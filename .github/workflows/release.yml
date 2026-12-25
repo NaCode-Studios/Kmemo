@@ -39,10 +39,16 @@ jobs:
         with:
           python-version: "3.12"
 
-      # Assembled before the attestation so the provenance covers the exact files the publish step
-      # uploads: the publish tasks find these up to date and send them rather than rebuilding.
-      - name: Assemble the published artifacts
-        run: ./gradlew assemble --no-daemon --no-configuration-cache
+      # Published to a folder first, so that what gets signed is read from the publications themselves. The
+      # publish step below finds these files up to date and sends the same bytes.
+      #
+      # `assemble` is not enough here. It leaves out the native klibs, the Javadoc jars and the sources of
+      # the multiplatform modules, which only a publication asks for, and releases up to 2.4.0 went out
+      # with those files unsigned.
+      - name: Build what will be published
+        run: >-
+          ./gradlew publishToMavenLocal -Dmaven.repo.local="$RUNNER_TEMP/published"
+          --no-daemon --no-configuration-cache
 
       # What the release carries besides the Maven artifacts: the corpora and the guard rules as one
       # archive with a SHA-256 per file, the command that replays a log, and the Python package. The
@@ -57,33 +63,23 @@ jobs:
             [ -f "build/distributions/$file" ] || { echo "::error::no $file"; exit 1; }
           done
 
-      # Derived from the build, not listed by hand. A module that starts publishing is attested without
-      # anyone remembering to add it here, one that ships no jar (the BOM) is skipped, and a module that
-      # builds a jar but is not published (the benchmarks, the examples) is never attested.
-      - name: Collect the published artifacts
-        id: artifacts
+      # Every file, whatever its extension, so that a new kind of artifact needs no change here. The
+      # `maven-metadata-local.xml` files belong to the local folder and are never uploaded.
+      - name: List the published files
+        shell: bash
         run: |
-          {
-            echo 'paths<<PATHS'
-            # Both extensions, because kmemo-core is multiplatform: its JVM and JS artifacts are jars
-            # and its Apple, Linux and Windows artifacts are klibs. Globbing jars alone would have
-            # published the native targets with no provenance while the README claimed every artifact
-            # carries one.
-            for m in $(.github/scripts/published-modules.sh); do
-              for ext in jar klib; do
-                compgen -G "$m/build/libs/*.$ext" >/dev/null && echo "$m/build/libs/*.$ext"
-              done
-            done
-            echo "build/distributions/*"
-            echo PATHS
-          } >> "$GITHUB_OUTPUT"
+          checksums="$PWD/build/checksums.txt"
+          (cd "$RUNNER_TEMP/published" && find io -type f ! -name 'maven-metadata*' -print0 | sort -z |
+            xargs -0 shasum -a 256) > "$checksums"
+          (cd build/distributions && shasum -a 256 -- *) >> "$checksums"
+          echo "$(grep -c . "$checksums") files to sign"
 
       # Before publishing, so a failed attestation cannot leave released-but-unattested artifacts.
       - name: Attest build provenance (SLSA)
         if: github.event_name == 'push'
         uses: actions/attest-build-provenance@v3
         with:
-          subject-path: ${{ steps.artifacts.outputs.paths }}
+          subject-checksums: build/checksums.txt
 
       - name: Publish to Maven Central
         if: github.event_name == 'push'
@@ -117,6 +113,13 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: gh release upload "$GITHUB_REF_NAME" build/distributions/*
 
+      - name: Keep the list of signed files for the verify job
+        uses: actions/upload-artifact@v7
+        with:
+          name: checksums
+          path: build/checksums.txt
+          retention-days: 7
+
       - name: Keep the Python package for the PyPI job
         uses: actions/upload-artifact@v7
         with:
@@ -137,6 +140,7 @@ jobs:
     permissions:
       contents: read
       artifact-metadata: write
+      attestations: read
     steps:
       - uses: actions/checkout@v7
         with:
@@ -149,6 +153,15 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: git tag --list 'v*' | sed 's/^v//' | sort -V | xargs .github/scripts/link-artifacts.sh
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: checksums
+
+      - name: Check the provenance of every published file
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: .github/scripts/verify-provenance.sh "$GITHUB_REF_NAME" checksums.txt
 
   # Off until the repository variable PUBLISH_TO_PYPI is `true`. PyPI has to be told first that this
   # workflow may publish the project, under the project's Trusted Publishers, and then no token is stored.

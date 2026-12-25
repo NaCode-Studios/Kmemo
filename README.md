@@ -115,10 +115,11 @@ dependencies {
 Artifacts are on Maven Central. Every module past `kmemo-core` is optional, and `kmemo-bom` pins one version
 for all of them. In Python, [the guards are a package](python) that goes in front of the cache you have.
 
-Artifacts from `2.0.0` onwards carry a signed [SLSA build provenance](https://slsa.dev/) attestation:
+The library jars and the JS and Wasm klibs carry a signed [SLSA build provenance](https://slsa.dev/)
+attestation since `2.0.0`, and every published file does from `2.4.1`:
 
 ```bash
-gh attestation verify <jar> --repo NaCode-Studios/Kmemo
+gh attestation verify <file> --repo NaCode-Studios/Kmemo
 ```
 
 ## Usage

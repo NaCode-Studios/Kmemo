@@ -6,6 +6,22 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Every published file carries a build provenance attestation. Up to `2.4.0` the README said so and it was
+  not true: of the 182 jars and klibs of `2.4.0`, 124 have none. They are the iOS, macOS, Linux and Windows
+  klibs, all the Javadoc jars, and the sources of the multiplatform modules. They do carry the project's GPG
+  signature, which Maven Central requires. A release already out cannot be attested, so this counts from the
+  next one.
+
+### Internal
+
+- The release run builds the publications into a local folder and signs what it finds there, where it used to
+  sign the output of `assemble`, which leaves out what only a publication asks for. After publishing, it
+  downloads every file on that list from Maven Central and from the GitHub Release and verifies it.
+- `glob` 14.0.6 and `minimatch` 11.0.10 in the JavaScript test tooling, for two advisories published against
+  the versions in `2.4.0`. Neither package is in a published artifact.
+
 ## [2.4.0] - 2026-12-24
 
 Tier 13 and Tier 14. The library now helps you choose the threshold and the guards on your own traffic, and
