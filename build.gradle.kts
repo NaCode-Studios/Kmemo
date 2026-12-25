@@ -207,9 +207,9 @@ plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin> {
         resolution("brace-expansion", "5.0.12")
         resolution("cross-spawn", "7.1.1")
         resolution("diff", "8.0.3")
-        resolution("glob", "13.0.7")
+        resolution("glob", "14.0.6")
         resolution("js-yaml", "4.3.2")
-        resolution("minimatch", "11.0.8")
+        resolution("minimatch", "11.0.10")
         resolution("serialize-javascript", "7.1.3")
     }
 }
