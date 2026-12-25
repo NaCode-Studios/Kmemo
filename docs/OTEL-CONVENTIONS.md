@@ -4,8 +4,12 @@ OpenTelemetry's value is not that a library can emit telemetry. It is that two l
 same thing emit **comparable** telemetry, and that only happens when the names are agreed rather than
 invented per project.
 
-There is no semantic convention for a semantic cache. This document proposes one, with the argument
-for each name, and `kmemo-otel` emits exactly it. The constants are also in
+The GenAI conventions have one attribute for this, `gen_ai.response.cached`, merged on 21 December 2026. It goes
+on the span of the model call and is set to `true` when a cache, exact or semantic, served the whole response. It is
+never set to `false`, and it does not say why a lookup missed, how similar the match was, or which check
+refused it.
+
+This document proposes names for the rest, with the argument for each, and `kmemo-otel` emits exactly them. The constants are also in
 [`Conventions`](../kmemo-otel/src/main/kotlin/dev/kmemo/otel/KmemoTelemetry.kt), so a caller writing
 their own exporter on a platform that module does not reach uses the same names rather than a second
 set.
@@ -35,7 +39,7 @@ object caches and CDN caches, which share almost none of these attributes.
 | Attribute | Type | Where | The argument |
 | --- | --- | --- | --- |
 | `gen_ai.cache.system` | string | both | Which implementation produced this. Constant per library, and the join key when a service runs two caches from different vendors. |
-| `gen_ai.cache.hit` | boolean | both | The one attribute every cache needs. A boolean rather than folding into the outcome, because hit rate is the number everybody computes first. |
+| `gen_ai.cache.hit` | boolean | both | The one attribute every cache needs. A boolean rather than folding into the outcome, because hit rate is the number everybody computes first. It is on the lookup, where `gen_ai.response.cached` is on the model call, and it has a `false`. |
 | `gen_ai.cache.outcome` | string | both | `hit`, `miss`, `degraded`, `embedder_mismatch`, `written`, `vetoed`. A cache has states that are neither a hit nor a miss, and a schema with only two of them forces them into the wrong bucket. |
 | `gen_ai.cache.miss.reason` | string | both | **The attribute that makes a semantic cache tunable.** A hit rate of 4% has opposite fixes for a threshold miss and a rejected candidate, and a counter that does not split them is a dashboard nobody can act on. |
 | `gen_ai.cache.guard` | string | both | Which check refused the candidate. Low cardinality by construction: a check chain is a fixed list. It turns "the cache is rejecting things" into "the numeric check is rejecting things", which is a different conversation. |

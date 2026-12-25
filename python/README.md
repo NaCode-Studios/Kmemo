@@ -6,7 +6,7 @@ check that goes between finding a candidate and serving it: eleven rules that re
 for a different amount, name, unit, date, negation or direction.
 
 ```bash
-pip install https://github.com/NaCode-Studios/Kmemo/releases/download/v2.4.0/kmemo-2.4.0-py3-none-any.whl
+pip install kmemo
 ```
 
 ```python

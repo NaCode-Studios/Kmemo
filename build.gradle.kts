@@ -15,7 +15,7 @@ plugins {
 // One version for the whole build, at the root, because the corpus bundle is a root artifact and a
 // second copy of the number is a second thing to forget on a release.
 group = "io.github.nacode-studios"
-version = "2.4.0"
+version = "2.4.1"
 
 subprojects {
     group = rootProject.group
@@ -207,9 +207,9 @@ plugins.withType<org.jetbrains.kotlin.gradle.targets.js.yarn.YarnPlugin> {
         resolution("brace-expansion", "5.0.12")
         resolution("cross-spawn", "7.1.1")
         resolution("diff", "8.0.3")
-        resolution("glob", "13.0.7")
+        resolution("glob", "14.0.6")
         resolution("js-yaml", "4.3.2")
-        resolution("minimatch", "11.0.8")
+        resolution("minimatch", "11.0.10")
         resolution("serialize-javascript", "7.1.3")
     }
 }

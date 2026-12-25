@@ -107,18 +107,19 @@ It prints the threshold and the guards to use, and the error to expect from them
 
 ```kotlin
 dependencies {
-    implementation("io.github.nacode-studios:kmemo-core:2.4.0")
-    implementation("io.github.nacode-studios:kmemo-embedder-local:2.4.0")  // the local model, JVM only
+    implementation("io.github.nacode-studios:kmemo-core:2.4.1")
+    implementation("io.github.nacode-studios:kmemo-embedder-local:2.4.1")  // the local model, JVM only
 }
 ```
 
 Artifacts are on Maven Central. Every module past `kmemo-core` is optional, and `kmemo-bom` pins one version
 for all of them. In Python, [the guards are a package](python) that goes in front of the cache you have.
 
-Artifacts from `2.0.0` onwards carry a signed [SLSA build provenance](https://slsa.dev/) attestation:
+The library jars and the JS and Wasm klibs carry a signed [SLSA build provenance](https://slsa.dev/)
+attestation since `2.0.0`, and every published file does from `2.4.1`:
 
 ```bash
-gh attestation verify <jar> --repo NaCode-Studios/Kmemo
+gh attestation verify <file> --repo NaCode-Studios/Kmemo
 ```
 
 ## Usage
@@ -297,7 +298,8 @@ Kotlin and one in Python, and the build compares every verdict of the two.
 
 **Shipped (`2.4.0`).** A calibrator that chooses the threshold and the guards together, a local embedding
 model, a command that replays your log, measurements per lookup on public streams, the guards in Python, and
-word lists measured in German, Spanish and French. [CHANGELOG.md](CHANGELOG.md) has every version.
+word lists measured in German, Spanish and French. `2.4.1` signs every published file and puts the Python
+package on PyPI. [CHANGELOG.md](CHANGELOG.md) has every version.
 
 **Next.** The plan is on the [Kmemo board](https://github.com/orgs/NaCode-Studios/projects/5), one item per
 milestone with its exit criterion, and each tier is a

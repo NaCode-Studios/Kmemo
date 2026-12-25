@@ -38,12 +38,16 @@ is in effect, and `2.0` renews it for the `2.x` line. What `2.0` broke and how t
 ## Releases
 
 Releases are **tag-driven**: pushing a `vX.Y.Z` tag publishes that immutable version to Maven Central,
-which is the only registry kmemo publishes to. There is **no SNAPSHOT stream**: the tagged artifacts are
+the only registry for the Kotlin library, and from `2.4.1` the Python package to PyPI. There is **no SNAPSHOT stream**: the tagged artifacts are
 the supported ones, the same convention used across NaCode Studios' libraries.
 
 Since `2.0` the release workflow runs on macOS, because the iOS and macOS artifacts cannot be compiled
-anywhere else and a Linux runner would publish a release quietly missing them. Every artifact from
-`2.0.0` onwards carries a signed SLSA build provenance attestation.
+anywhere else and a Linux runner would publish a release quietly missing them.
+
+Every file of a release carries a signed SLSA build provenance attestation from `2.4.1`, and the release run
+checks it by downloading each one from where it is served. From `2.0.0` to `2.4.0` only the library jars, the
+sources of the JVM modules and the JS and Wasm klibs have one. The native klibs, the Javadoc jars and the
+sources of the multiplatform modules do not, and an attestation cannot be added to a release afterwards.
 
 ## What `1.0` commits to
 

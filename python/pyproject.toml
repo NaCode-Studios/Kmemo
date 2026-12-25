@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "kmemo"
-version = "2.4.0"
+version = "2.4.1"
 description = "Refuse the wrong answer from a semantic cache: guards that read two prompts and say whether one answer serves both."
 readme = "README.md"
 requires-python = ">=3.9"
