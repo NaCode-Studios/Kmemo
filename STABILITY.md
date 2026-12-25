@@ -38,7 +38,7 @@ is in effect, and `2.0` renews it for the `2.x` line. What `2.0` broke and how t
 ## Releases
 
 Releases are **tag-driven**: pushing a `vX.Y.Z` tag publishes that immutable version to Maven Central,
-which is the only registry kmemo publishes to. There is **no SNAPSHOT stream**: the tagged artifacts are
+the only registry for the Kotlin library, and from `2.4.1` the Python package to PyPI. There is **no SNAPSHOT stream**: the tagged artifacts are
 the supported ones, the same convention used across NaCode Studios' libraries.
 
 Since `2.0` the release workflow runs on macOS, because the iOS and macOS artifacts cannot be compiled

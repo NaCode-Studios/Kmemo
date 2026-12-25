@@ -107,8 +107,8 @@ It prints the threshold and the guards to use, and the error to expect from them
 
 ```kotlin
 dependencies {
-    implementation("io.github.nacode-studios:kmemo-core:2.4.0")
-    implementation("io.github.nacode-studios:kmemo-embedder-local:2.4.0")  // the local model, JVM only
+    implementation("io.github.nacode-studios:kmemo-core:2.4.1")
+    implementation("io.github.nacode-studios:kmemo-embedder-local:2.4.1")  // the local model, JVM only
 }
 ```
 
@@ -298,7 +298,8 @@ Kotlin and one in Python, and the build compares every verdict of the two.
 
 **Shipped (`2.4.0`).** A calibrator that chooses the threshold and the guards together, a local embedding
 model, a command that replays your log, measurements per lookup on public streams, the guards in Python, and
-word lists measured in German, Spanish and French. [CHANGELOG.md](CHANGELOG.md) has every version.
+word lists measured in German, Spanish and French. `2.4.1` signs every published file and puts the Python
+package on PyPI. [CHANGELOG.md](CHANGELOG.md) has every version.
 
 **Next.** The plan is on the [Kmemo board](https://github.com/orgs/NaCode-Studios/projects/5), one item per
 milestone with its exit criterion, and each tier is a

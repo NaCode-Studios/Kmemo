@@ -90,8 +90,8 @@ class TheRepository(unittest.TestCase):
     def test_the_version_is_the_library_s(self):
         library = re.search(r'version = "([^"]+)"', (ROOT / "build.gradle.kts").read_text("utf-8")).group(1)
         self.assertIn(f'version = "{library}"', (ROOT / "python" / "pyproject.toml").read_text("utf-8"))
-        wheel = f"/releases/download/v{library}/kmemo-{library}-py3-none-any.whl"
-        self.assertIn(wheel, (ROOT / "python" / "README.md").read_text("utf-8"))
+        # The install line names no version, so there is none to go stale.
+        self.assertIn("```bash\npip install kmemo\n```", (ROOT / "python" / "README.md").read_text("utf-8"))
 
     def test_the_readme_says_what_the_package_does(self):
         readme = (ROOT / "python" / "README.md").read_text("utf-8")
