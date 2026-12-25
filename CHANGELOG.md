@@ -19,6 +19,9 @@ All notable changes to this project are documented here. The format follows
 - The release run builds the publications into a local folder and signs what it finds there, where it used to
   sign the output of `assemble`, which leaves out what only a publication asks for. After publishing, it
   downloads every file on that list from Maven Central and from the GitHub Release and verifies it.
+- The macOS jobs, the release among them, use the JDK that is on the runner image. They used to download it
+  again on every run and stopped when Adoptium took its API offline on 24 December. The JDK 23 job runs on 25,
+  which is on the image and still supported.
 - `glob` 14.0.6 and `minimatch` 11.0.10 in the JavaScript test tooling, for two advisories published against
   the versions in `2.4.0`. Neither package is in a published artifact.
 

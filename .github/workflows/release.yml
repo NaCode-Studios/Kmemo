@@ -22,11 +22,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up JDK 17
-        uses: actions/setup-java@v6
-        with:
-          java-version: "17"
-          distribution: temurin
+      # Not setup-java, for the reason given in ci.yml under `apple-targets`.
+      - name: Use the JDK 17 of the image
+        run: |
+          echo "JAVA_HOME=${JAVA_HOME_17_arm64:?the image has no JDK 17}" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_17_arm64/bin" >> "$GITHUB_PATH"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
