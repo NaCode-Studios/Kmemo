@@ -47,8 +47,8 @@ import java.util.concurrent.TimeUnit
  *
  * ### The attributes are a proposal
  *
- * There is no OpenTelemetry semantic convention for a semantic cache, because there has been no
- * semantic cache worth writing one for. The attributes this module emits are named in
+ * OpenTelemetry has one attribute for this, `gen_ai.response.cached`, for the span of the model call. It
+ * marks a hit and says nothing about a miss. The attributes this module emits are named in
  * `docs/OTEL-CONVENTIONS.md` with the argument for each, as a proposal rather than as an
  * implementation detail. [Conventions] is the same list in code, so a caller building their own
  * exporter uses the same keys rather than inventing a second set.
@@ -257,8 +257,8 @@ public class KmemoTelemetry @JvmOverloads constructor(
  * The attribute and instrument names this module emits, as a **proposed** semantic convention.
  *
  * OpenTelemetry's value is that two libraries doing the same thing produce comparable telemetry, and
- * that only happens when the names are agreed rather than invented per project. There is no
- * convention for a semantic cache, so these are named here, argued in `docs/OTEL-CONVENTIONS.md`, and
+ * that only happens when the names are agreed rather than invented per project. The
+ * GenAI conventions stop at `gen_ai.response.cached`, so the rest are named here, argued in `docs/OTEL-CONVENTIONS.md`, and
  * exposed as constants so that a caller writing their own exporter, on a platform this module does
  * not reach, emits the same names rather than a second set.
  *

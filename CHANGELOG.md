@@ -22,6 +22,8 @@ All notable changes to this project are documented here. The format follows
 - The macOS jobs, the release among them, use the JDK that is on the runner image. They used to download it
   again on every run and stopped when Adoptium took its API offline on 24 December. The JDK 23 job runs on 25,
   which is on the image and still supported.
+- `docs/OTEL-CONVENTIONS.md` names `gen_ai.response.cached`, which OpenTelemetry merged on 21 December, and
+  proposes only what that attribute leaves out. The names `kmemo-otel` emits have not changed.
 - `glob` 14.0.6 and `minimatch` 11.0.10 in the JavaScript test tooling, for two advisories published against
   the versions in `2.4.0`. Neither package is in a published artifact.
 
