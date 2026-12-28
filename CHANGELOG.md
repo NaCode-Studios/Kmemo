@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.5.0] - 2026-12-28
+
 A question was compared together with everything around it, so a long system prompt, a conversation or a
 retrieved document made any two questions look alike. The Spring AI advisor and the LangChain4j wrapper did this
 on every call, and neither told one model from another. Only the question is compared by meaning now.
@@ -1263,7 +1265,8 @@ First release. Core semantic cache, provider-agnostic, one transitive dependency
 - Published to Maven Central and GitHub Packages under `io.github.nacode-studios` (package
   `dev.kmemo`), with the public API tracked by binary-compatibility-validator (`./gradlew apiCheck`).
 
-[Unreleased]: https://github.com/NaCode-Studios/Kmemo/compare/v2.4.1...HEAD
+[Unreleased]: https://github.com/NaCode-Studios/Kmemo/compare/v2.5.0...HEAD
+[2.5.0]: https://github.com/NaCode-Studios/Kmemo/compare/v2.4.1...v2.5.0
 [2.4.1]: https://github.com/NaCode-Studios/Kmemo/compare/v2.4.0...v2.4.1
 [2.4.0]: https://github.com/NaCode-Studios/Kmemo/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/NaCode-Studios/Kmemo/compare/v2.2.0...v2.3.0

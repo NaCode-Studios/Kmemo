@@ -64,7 +64,7 @@ jar. For another model, pass your provider's embedding call in its place.
 
 Kmemo does not call a model and depends on no provider SDK. It sits in front of the call you already make.
 
-> **Status — `2.4`, stable.** The public API follows SemVer, and [STABILITY.md](STABILITY.md) says what that
+> **Status — `2.5`, stable.** The public API follows SemVer, and [STABILITY.md](STABILITY.md) says what that
 > covers. [docs/MIGRATION.md](docs/MIGRATION.md) lists every hop between versions, and the plan is on the
 > [board](https://github.com/orgs/NaCode-Studios/projects/5).
 
@@ -107,8 +107,8 @@ It prints the threshold and the guards to use, and the error to expect from them
 
 ```kotlin
 dependencies {
-    implementation("io.github.nacode-studios:kmemo-core:2.4.1")
-    implementation("io.github.nacode-studios:kmemo-embedder-local:2.4.1")  // the local model, JVM only
+    implementation("io.github.nacode-studios:kmemo-core:2.5.0")
+    implementation("io.github.nacode-studios:kmemo-embedder-local:2.5.0")  // the local model, JVM only
 }
 ```
 
@@ -319,10 +319,9 @@ Kotlin and one in Python, and the build compares every verdict of the two.
 
 ## Roadmap
 
-**Shipped (`2.4.0`).** A calibrator that chooses the threshold and the guards together, a local embedding
-model, a command that replays your log, measurements per lookup on public streams, the guards in Python, and
-word lists measured in German, Spanish and French. `2.4.1` signs every published file and puts the Python
-package on PyPI. [CHANGELOG.md](CHANGELOG.md) has every version.
+**Shipped (`2.5.0`).** Only the question is compared by meaning. The model, the system prompt, the earlier
+messages and any other context have to be identical, and the Spring AI and LangChain4j adapters collect them
+for you. `forTenant` works on Redis and Postgres. [CHANGELOG.md](CHANGELOG.md) has every version.
 
 **Next.** The plan is on the [Kmemo board](https://github.com/orgs/NaCode-Studios/projects/5), one item per
 milestone with its exit criterion, and each tier is a
