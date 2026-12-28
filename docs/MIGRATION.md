@@ -36,8 +36,12 @@ Entries written by an earlier version stay in the scope until they expire. `clea
 
 ## If you wrote a `CacheStore`
 
-Implement `sizeByTag`, which counts the entries carrying a tag. The default throws, which `size(scope)` passes
-on when the scope has a `context` in it. The store conformance suite tests it.
+Implement `sizeByTag`, which counts the entries carrying a tag. The default throws, and `size(scope)` passes that
+on. The store conformance suite tests it.
+
+A store that does not implement `invalidateByTag` either keeps working as it did, but it cannot be used with a
+`context`, the Spring AI advisor or the LangChain4j wrapper. They throw an `UnsupportedOperationException` before
+the model is called, because `clear(scope)` could not find what they had stored.
 
 # Migrating from 2.3 to 2.4
 

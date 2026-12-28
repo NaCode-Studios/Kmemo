@@ -11,7 +11,8 @@ retrieved document made any two questions look alike. The Spring AI advisor and 
 on every call, and neither told one model from another. Only the question is compared by meaning now.
 
 Caches filled through either adapter, or through `context`, start cold once. Code written against `2.4` needs
-no change and no recompiling. See the [migration guide](docs/MIGRATION.md).
+no change and no recompiling, unless it includes a `CacheStore` of its own. See the
+[migration guide](docs/MIGRATION.md).
 
 ### Added
 
@@ -28,6 +29,8 @@ no change and no recompiling. See the [migration guide](docs/MIGRATION.md).
 - `context` on `lookup`, `get`, `explain` and `getOrPut` has to be identical (M69). It used to be embedded with
   the prompt. On the retrieval corpus, comparing the question and the document as one text serves 380 wrong
   answers, and asking for the same document serves 3.
+- A `context` needs a store that indexes tags (M69), as every store here does. On any other it is refused before
+  the model is called, because `clear(scope)` finds those entries by their tag and would leave them behind.
 - `KmemoAdvisor` and `CachingChatModel` store the model and the token counts with an answer (M69), so `prices`
   turns their hits into a saving, and a hit names the model that answered.
 

@@ -30,8 +30,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicLong
+import kotlin.concurrent.atomics.AtomicReference
 import kotlin.time.Clock
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration
@@ -270,8 +270,8 @@ public class SemanticCache(
 
     private val inFlight = KeyedMutex()
 
-    // Whether this cache ever keyed anything on a context. Read by [inContexts] and nothing else.
-    private val contextKeyed = AtomicBoolean(false)
+    // Whether the store finds entries by tag, or null until it was asked. Read through [findsTags].
+    private val storeFindsTags = AtomicReference<Boolean?>(null)
 
     // In-flight streaming misses, one entry per (scope, prompt) somebody is currently streaming.
     private val streams = StreamCoalescer()
@@ -478,7 +478,10 @@ public class SemanticCache(
         scope: String = DEFAULT_SCOPE,
         metadata: Map<String, String> = emptyMap(),
         tags: Set<String> = emptySet(),
-    ): String = put(prompt, response, scope, metadata, embed(prompt, scope), tags)
+    ): String {
+        requirePlain(scope)
+        return put(prompt, response, scope, metadata, embed(prompt, scope), tags)
+    }
 
     /**
      * Returns the cached answer to [prompt], or calls [compute] and caches what it returns.
@@ -565,6 +568,8 @@ public class SemanticCache(
      * to be cacheable, because a queue is only worth standing in when there is something at the end of it.
      *
      * @param context everything the answer depends on besides [prompt], compared exactly. See [getOrPut].
+     * @throws UnsupportedOperationException if there is a [context] and the configured [CacheStore] does not
+     *   index tags. [clear] could not find the entry again, so it is refused before [compute] runs.
      */
     public suspend fun getOrCompute(
         prompt: String,
@@ -652,6 +657,7 @@ public class SemanticCache(
         metadata: Map<String, String> = emptyMap(),
         compute: suspend (String) -> String,
     ): List<String> {
+        requirePlain(scope)
         if (prompts.isEmpty()) return emptyList()
 
         val embeddings = try {
@@ -781,6 +787,7 @@ public class SemanticCache(
         metadata: Map<String, String> = emptyMap(),
         compute: suspend (String) -> Flow<String>,
     ): Flow<String> {
+        requirePlain(scope)
         val embedStart = if (observed) TimeSource.Monotonic.markNow() else null
         val embedding = try {
             embed(prompt, scope)
@@ -971,6 +978,7 @@ public class SemanticCache(
      * @throws UnsupportedOperationException if the configured [CacheStore] does not index tags.
      */
     public suspend fun invalidateByTag(tag: String, scope: String? = null): Int {
+        scope?.let(::requirePlain)
         var removed = store.invalidateByTag(tag, scope)
         if (scope != null) {
             removed += inContexts { store.invalidateByTag(ContextPartition.tagOf(scope, tag)) }
@@ -983,11 +991,11 @@ public class SemanticCache(
      * Removes every entry in [scope], whatever context it was keyed on, or the whole cache when [scope]
      * is `null`.
      *
-     * @throws UnsupportedOperationException if entries were keyed on a context and the configured
-     *   [CacheStore] does not index tags, which is how they are found. Leaving them behind without a word
-     *   would serve answers the caller believes are gone.
+     * Nothing is left behind on a store that does not index tags either: such a store is never given an
+     * entry keyed on a context, see [getOrCompute].
      */
     public suspend fun clear(scope: String? = null) {
+        scope?.let(::requirePlain)
         exactCache?.clear(scope)
         store.clear(scope)
         if (scope != null) inContexts { store.invalidateByTag(ContextPartition.tagOf(scope)) }
@@ -997,9 +1005,11 @@ public class SemanticCache(
      * Number of cached entries in [scope], whatever context they were keyed on, or in the whole cache
      * when [scope] is `null`.
      *
-     * @throws UnsupportedOperationException on the same condition as [clear].
+     * @throws UnsupportedOperationException if the configured [CacheStore] can invalidate by tag and not
+     *   count by one, because then there may be entries keyed on a context that this would leave out.
      */
     public suspend fun size(scope: String? = null): Int {
+        scope?.let(::requirePlain)
         val own = store.size(scope)
         return if (scope == null) own else own + inContexts { store.sizeByTag(ContextPartition.tagOf(scope)) }
     }
@@ -1007,15 +1017,28 @@ public class SemanticCache(
     /**
      * Runs [block] over the partitions contexts opened, on a store that may not be able to.
      *
-     * A store that cannot find a tag is only a problem once something is filed under one, and refusing to
-     * clear a scope for a cache that never uses a context would break every such store for nothing.
+     * A store that does not find tags holds no partition, since [partitionOf] refuses to open one there. So
+     * the answer is nothing, and it is so for every cache on that store, whichever process filled it.
      */
-    private inline fun inContexts(block: () -> Int): Int = try {
+    private suspend inline fun inContexts(block: () -> Int): Int = try {
         block()
     } catch (e: UnsupportedOperationException) {
-        if (contextKeyed.load()) throw e
+        if (findsTags()) throw e
         0
     }
+
+    /**
+     * Whether the store can find an entry by its tag, asked once by invalidating a tag nothing carries.
+     *
+     * A store says no by throwing [UnsupportedOperationException]. Any other failure is a store having a bad
+     * moment, so it is passed on and the question stays open.
+     */
+    private suspend fun findsTags(): Boolean = storeFindsTags.load() ?: try {
+        store.invalidateByTag(ContextPartition.tagOfNothing)
+        true
+    } catch (_: UnsupportedOperationException) {
+        false
+    }.also { storeFindsTags.store(it) }
 
     /**
      * A view of this cache bound to [tenant], through which nothing can reach another tenant's entries.
@@ -1141,9 +1164,28 @@ public class SemanticCache(
      * along with the prompt, a system prompt of ninety words puts two unrelated questions at 0.97: what
      * differs is the short part, and a vector describes the long one.
      */
-    private fun partitionOf(scope: String, context: List<String>): String {
-        if (context.isNotEmpty()) contextKeyed.store(true)
+    private suspend fun partitionOf(scope: String, context: List<String>): String {
+        requirePlain(scope)
+        if (context.isNotEmpty() && !findsTags()) {
+            throw UnsupportedOperationException(
+                "${store::class.simpleName} does not index tags, and a context needs a store that does: " +
+                    "clear(scope) finds the entries keyed on one by their tag, and would leave them behind. " +
+                    "Implement invalidateByTag and sizeByTag, or leave the context out.",
+            )
+        }
         return ContextPartition.of(scope, context)
+    }
+
+    /**
+     * Refuses a scope written the way the partition of a context is.
+     *
+     * Whoever chooses one could otherwise read what was filed under a context they never gave, and the way
+     * back from a partition to its scope would have two answers.
+     */
+    private fun requirePlain(scope: String) {
+        require(!ContextPartition.isPartition(scope)) {
+            "scope '$scope' ends the way kmemo marks a context. Pass the context itself, or choose another scope."
+        }
     }
 
     /**
@@ -1611,6 +1653,7 @@ public class SemanticCache(
      * @return the id assigned to each written entry, in the order of [entries].
      */
     public suspend fun warm(entries: List<WarmEntry>): List<String> {
+        entries.forEach { requirePlain(it.scope) }
         if (entries.isEmpty()) return emptyList()
         val embeddings = embedAllNormalized(entries.map { it.prompt })
         val now = clock.now()

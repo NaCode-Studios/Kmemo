@@ -129,7 +129,8 @@ public class KmemoAdvisor @JvmOverloads constructor(
 
         /**
          * Everything in [request] an answer depends on besides the question, one entry per setting or
-         * message, or `null` when the request does not end with a question that could be cached.
+         * message, or `null` when the request does not end with a question that could be cached or holds
+         * something too large to compare.
          *
          * Settings read `option:model="gpt-4o"`, advisor parameters `param:name="value"` and messages
          * `system:You are...`, so an entry can be dropped or rewritten by its beginning. Settings that say
@@ -139,11 +140,13 @@ public class KmemoAdvisor @JvmOverloads constructor(
         @JvmStatic
         public fun contextOf(request: ChatClientRequest): List<String>? {
             val question = questionOf(request) ?: return null
-            return buildList {
-                request.prompt().options?.let { addAll(describeOptions(it)) }
-                addAll(describeParameters(request.context()))
-                request.prompt().instructions.dropLast(1).forEach { addAll(describeMessage(it)) }
-                addAll(describeMedia(question))
+            return unlessTooLarge {
+                buildList {
+                    request.prompt().options?.let { addAll(describeOptions(it)) }
+                    addAll(describeParameters(request.context()))
+                    request.prompt().instructions.dropLast(1).forEach { addAll(describeMessage(it)) }
+                    addAll(describeMedia(question))
+                }
             }
         }
 

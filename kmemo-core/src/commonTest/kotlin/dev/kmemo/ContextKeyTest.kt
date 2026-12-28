@@ -2,8 +2,11 @@ package dev.kmemo
 
 import dev.kmemo.fixtures.HashingEmbedder
 import dev.kmemo.guard.MatchGuards
+import dev.kmemo.internal.ContextPartition
 import dev.kmemo.store.EncryptedStore
 import dev.kmemo.store.InMemoryStore
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.toList
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -225,12 +228,110 @@ class ContextKeyTest {
         assertEquals(0, cache.size("support"))
     }
 
+    /**
+     * Refused on the way in, because on the way out it is too late: the cache that clears the scope may be
+     * in another process than the one that filled it, with no way to know there is something to find.
+     */
     @Test
-    fun `a store without tags refuses to clear what it cannot find`() = runTest {
+    fun `a store without tags refuses a context before anything is paid for`() = runTest {
         val cache = cache(TaglessStore())
-        cache.getOrPut(refunds, context = preamble, scope = "support") { "thirty days" }
+        var calls = 0
 
-        assertTrue(runCatching { cache.clear("support") }.exceptionOrNull() is UnsupportedOperationException)
-        assertTrue(runCatching { cache.size("support") }.exceptionOrNull() is UnsupportedOperationException)
+        val refused = runCatching {
+            cache.getOrPut(refunds, context = preamble, scope = "support") { "answer ${++calls}" }
+        }.exceptionOrNull()
+
+        assertIs<UnsupportedOperationException>(refused)
+        assertEquals(0, calls)
+        assertEquals(0, cache.size())
+    }
+
+    @Test
+    fun `a store that cannot count by tag says so to every cache that uses it`() = runTest {
+        val store = UncountableStore()
+        cache(store).getOrPut(refunds, context = preamble, scope = "support") { "thirty days" }
+        val restarted = cache(store)
+
+        assertIs<UnsupportedOperationException>(runCatching { restarted.size("support") }.exceptionOrNull())
+        restarted.clear("support")
+
+        assertEquals(0, restarted.size())
+    }
+
+    @Test
+    fun `a store that is down for a moment is not taken for one without tags`() = runTest {
+        val store = FlakyStore()
+        val cache = cache(store)
+        store.down = true
+        assertIs<IllegalStateException>(
+            runCatching { cache.getOrPut(refunds, context = preamble) { "never" } }.exceptionOrNull(),
+        )
+        store.down = false
+
+        assertEquals("thirty days", cache.getOrPut(refunds, context = preamble) { "thirty days" })
+        assertEquals("thirty days", cache.getOrPut(refunds, context = preamble) { "unreachable" })
+    }
+
+    /** A store written for 2.4, when finding a tag meant invalidating it and nothing counted by one. */
+    private class UncountableStore(private val delegate: InMemoryStore = InMemoryStore()) : CacheStore by delegate {
+        override suspend fun sizeByTag(tag: String): Int = throw UnsupportedOperationException("not here")
+    }
+
+    private class FlakyStore(private val delegate: InMemoryStore = InMemoryStore()) : CacheStore by delegate {
+        var down = false
+        override suspend fun invalidateByTag(tag: String, scope: String?): Int {
+            check(!down) { "connection refused" }
+            return delegate.invalidateByTag(tag, scope)
+        }
+    }
+
+    // --- Scopes that look like a partition ----------------------------------------------------------
+
+    /** `user#` and an MD5 is a scope people do write, and it has nothing to do with the scope `user`. */
+    @Test
+    fun `a scope that ends in a hash is a scope of its own`() = runTest {
+        val hashed = "user#5d41402abc4b2a76b9719d911017c592"
+        val events = mutableListOf<CacheEvent>()
+        val cache = cache(listeners = listOf(CacheListener { events += it }))
+        cache.getOrPut(refunds, scope = hashed) { "thirty days" }
+
+        cache.clear("user")
+
+        assertEquals("thirty days", cache.get(refunds, scope = hashed))
+        assertEquals(setOf(hashed), events.map { it.scope }.toSet())
+    }
+
+    /** Or whoever chooses a scope could read, or clear, what was filed under a context they never gave. */
+    @Test
+    fun `a scope cannot spell the partition a context opens`() = runTest {
+        val store = InMemoryStore()
+        val cache = cache(store)
+        cache.getOrPut(refunds, context = preamble, scope = "support") { "thirty days" }
+        val spelled = ContextPartition.of("support", preamble)
+
+        val attempts = mapOf<String, suspend () -> Any?>(
+            "get" to { cache.get(refunds, spelled) },
+            "explain" to { cache.explain(refunds, spelled) },
+            "put" to { cache.put(refunds, "never", spelled) },
+            "getOrPut" to { cache.getOrPut(refunds, spelled) { "never" } },
+            "getOrPut with a codec" to { cache.getOrPut(refunds, StringCodec, spelled) { "never" } },
+            "getOrCompute" to { cache.getOrCompute(refunds, scope = spelled) { ComputedAnswer("never") } },
+            "getOrPutAll" to { cache.getOrPutAll(listOf(refunds), spelled) { "never" } },
+            "getOrPutStreaming" to { cache.getOrPutStreaming(refunds, spelled) { flowOf("never") }.toList() },
+            "warm" to { cache.warm(listOf(WarmEntry(refunds, "never", spelled))) },
+            "clear" to { cache.clear(spelled) },
+            "size" to { cache.size(spelled) },
+            "invalidateByTag" to { cache.invalidateByTag("any", spelled) },
+            "a tenant's view" to { cache.forTenant("acme").get(refunds, spelled) },
+        )
+        for ((name, attempt) in attempts) {
+            assertIs<IllegalArgumentException>(runCatching { attempt() }.exceptionOrNull(), name)
+        }
+        assertEquals(1, cache.size("support"))
+    }
+
+    private object StringCodec : ResponseCodec<String> {
+        override fun encode(value: String): String = value
+        override fun decode(text: String): String = text
     }
 }

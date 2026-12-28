@@ -3,6 +3,7 @@ package dev.kmemo.langchain4j
 import dev.kmemo.Embedder
 import dev.kmemo.SemanticCache
 import dev.kmemo.TokenPrices
+import com.fasterxml.jackson.databind.node.JsonNodeFactory
 import dev.langchain4j.agent.tool.ToolExecutionRequest
 import dev.langchain4j.agent.tool.ToolSpecification
 import dev.langchain4j.data.message.AiMessage
@@ -24,7 +25,10 @@ import dev.langchain4j.model.chat.response.ChatResponse
 import dev.langchain4j.model.output.FinishReason
 import dev.langchain4j.model.output.TokenUsage
 import org.junit.jupiter.api.Timeout
+import java.nio.file.Path
+import java.time.Duration
 import java.util.concurrent.CompletableFuture
+import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -285,6 +289,108 @@ class CachingChatModelKeyTest {
         assertEquals("answer 1", CachingChatModel(delegate, cache, { "support" }).ask(question))
         assertEquals("answer 1", CachingChatModel(delegate, cache, scope = { "support" }).ask(question))
         assertEquals("answer 2", CachingChatModel(delegate, cache).ask(question))
+    }
+
+    // --- What the values in a request are told apart by ---------------------------------------------
+
+    /** `toString` is written for a log, which is where a secret or a long text gets left out. */
+    @Test
+    fun `a value is not taken at its own word`() {
+        assertEquals("answer 1", askAbout(Redacted("reports", key = "a")))
+        assertEquals("answer 2", askAbout(Redacted("reports", key = "b")))
+        assertEquals("answer 1", askAbout(Redacted("reports", key = "a")))
+    }
+
+    /** A JSON object can be iterated and gives its values, so its keys are easy to lose. */
+    @Test
+    fun `two JSON objects with the same values are two values`() {
+        val json = JsonNodeFactory.instance
+        assertEquals("answer 1", askAbout(json.objectNode().put("region", "eu")))
+        assertEquals("answer 2", askAbout(json.objectNode().put("language", "eu")))
+        assertEquals("answer 3", askAbout(json.objectNode().put("region", "us")))
+    }
+
+    @Test
+    fun `a value that contains itself can be compared`() {
+        assertEquals("answer 1", askAbout(Path.of("contracts")))
+        assertEquals("answer 2", askAbout(Path.of("invoices")))
+        assertEquals("answer 3", askAbout(Folder("contracts").apply { parent = this }))
+        assertEquals("answer 4", askAbout(Folder("invoices").apply { parent = this }))
+        assertEquals("answer 3", askAbout(Folder("contracts").apply { parent = this }))
+    }
+
+    /** The other direction: being careful must not cost the hits an equal value has earned. */
+    @Test
+    fun `an equal value built again is the same value`() {
+        fun value() = Search(Region.EU, listOf("a", "b"), mapOf("depth" to 2), Duration.ofDays(30), Redacted("r", "k"))
+
+        assertEquals("answer 1", askAbout(value()))
+        assertEquals("answer 1", askAbout(value()))
+        assertEquals("answer 2", askAbout(value().copy(region = Region.US)))
+        assertEquals("answer 3", askAbout(value().copy(age = Duration.ofDays(31))))
+    }
+
+    /** A service handed to a tool is what it is, however much it has counted since. */
+    @Test
+    fun `an object that shows nothing of itself is the same as long as it is that object`() {
+        val service = Service()
+
+        assertEquals("answer 1", askAbout(service))
+        service.use()
+        assertEquals("answer 1", askAbout(service))
+        assertEquals("answer 2", askAbout(Service()))
+    }
+
+    @Test
+    fun `an object that was changed is another value`() {
+        val folder = Folder("contracts")
+
+        assertEquals("answer 1", askAbout(folder))
+        folder.name = "invoices"
+        assertEquals("answer 2", askAbout(folder))
+    }
+
+    @Test
+    fun `a request too large to compare is not cached`() {
+        val huge = List(200_000) { listOf(it) }
+
+        assertEquals("answer 1", askAbout(huge))
+        assertEquals("answer 2", askAbout(huge))
+    }
+
+    private data class Redacted(val name: String, private val key: String) {
+        override fun toString(): String = "Redacted($name)"
+    }
+
+    private enum class Region { EU, US }
+
+    private data class Search(
+        val region: Region,
+        val sources: List<String>,
+        val limits: Map<String, Int>,
+        val age: Duration,
+        val redacted: Redacted,
+    )
+
+    private class Folder(var name: String) {
+        var parent: Folder? = null
+    }
+
+    private class Service {
+        private val used = AtomicInteger()
+        fun use() = used.incrementAndGet()
+    }
+
+    private val listening = counting()
+
+    private fun askAbout(value: Any): String = listening.chat(
+        ChatRequest.builder().messages(question).parameters(CustomParameters(value)).build(),
+    ).aiMessage().text()
+
+    /** Parameters with room for anything, as the ones for OpenAI have in `customParameters`. */
+    private class CustomParameters(@Suppress("unused") private val custom: Any) :
+        DefaultChatRequestParameters(ChatRequestParameters.builder()) {
+        override fun defaultedBy(that: ChatRequestParameters): ChatRequestParameters = this
     }
 
     private fun counting(): CachingChatModel {

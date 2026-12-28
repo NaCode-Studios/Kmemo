@@ -40,7 +40,9 @@ class ContextPartitionTest {
 
     @Test
     fun `a scope that only looks like a partition is left alone`() {
-        for (scope in listOf("support", "team#1", "", "#", "team#" + "g".repeat(32), "team-" + "a".repeat(32))) {
+        val hash = "0123456789abcdef".repeat(2)
+        val lookalikes = listOf("support", "team#1", "", "#context:", "team#$hash", "team#context:${hash.uppercase()}")
+        for (scope in lookalikes) {
             assertEquals(scope, ContextPartition.scopeOf(scope))
         }
     }

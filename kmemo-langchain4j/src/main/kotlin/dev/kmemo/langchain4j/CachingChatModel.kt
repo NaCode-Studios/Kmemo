@@ -133,7 +133,8 @@ public class CachingChatModel(
 
         /**
          * Everything in [request] an answer depends on besides the question, one entry per parameter or
-         * message, or `null` when the request does not end with a question that could be cached.
+         * message, or `null` when the request does not end with a question that could be cached or holds
+         * something too large to compare.
          *
          * Parameters read `parameter:temperature=0.2` and messages are LangChain4j's own JSON, so an entry
          * can be dropped or rewritten. Parameters that say who is calling (the end user, metadata) are left
@@ -142,14 +143,16 @@ public class CachingChatModel(
         @JvmStatic
         public fun contextOf(request: ChatRequest): List<String>? {
             val question = questionOf(request) ?: return null
-            return buildList {
-                addAll(describeParameters(request.parameters()))
-                request.messages().dropLast(1).forEach { add("message:${ChatMessageSerializer.messageToJson(it)}") }
-                question.name()?.let { add("name:$it") }
-                if (question.contents().size > 1) add("layout:${question.contents().map { it.type() }}")
-                val attached = question.contents().filter { it !is TextContent }
-                if (attached.isNotEmpty()) {
-                    add("attached:${ChatMessageSerializer.messageToJson(UserMessage.from(attached))}")
+            return unlessTooLarge {
+                buildList {
+                    addAll(describeParameters(request.parameters()))
+                    request.messages().dropLast(1).forEach { add("message:${ChatMessageSerializer.messageToJson(it)}") }
+                    question.name()?.let { add("name:$it") }
+                    if (question.contents().size > 1) add("layout:${question.contents().map { it.type() }}")
+                    val attached = question.contents().filter { it !is TextContent }
+                    if (attached.isNotEmpty()) {
+                        add("attached:${ChatMessageSerializer.messageToJson(UserMessage.from(attached))}")
+                    }
                 }
             }
         }
