@@ -19,6 +19,15 @@ abstract class dev.kmemo.tck/CacheStoreContract { // dev.kmemo.tck/CacheStoreCon
     final fun entry(kotlin/String, kotlin/String = ..., kotlin/FloatArray = ..., kotlin/String = ..., kotlin.time/Instant = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin/String = ..., kotlin.collections/List<kotlin/Int> = ...): dev.kmemo/CacheEntry // dev.kmemo.tck/CacheStoreContract.entry|entry(kotlin.String;kotlin.String;kotlin.FloatArray;kotlin.String;kotlin.time.Instant;kotlin.collections.Set<kotlin.String>;kotlin.String;kotlin.collections.List<kotlin.Int>){}[0]
 
     // Targets: [native]
+    final fun a scope is compared whole and exactly() // dev.kmemo.tck/CacheStoreContract.a scope is compared whole and exactly|a scope is compared whole and exactly(){}[0]
+
+    // Targets: [native]
+    final fun a tag is compared whole and exactly() // dev.kmemo.tck/CacheStoreContract.a tag is compared whole and exactly|a tag is compared whole and exactly(){}[0]
+
+    // Targets: [native]
+    final fun an entry keeps every character of its text() // dev.kmemo.tck/CacheStoreContract.an entry keeps every character of its text|an entry keeps every character of its text(){}[0]
+
+    // Targets: [native]
     final fun an entry keeps its tags through a round trip() // dev.kmemo.tck/CacheStoreContract.an entry keeps its tags through a round trip|an entry keeps its tags through a round trip(){}[0]
 
     // Targets: [native]
@@ -107,6 +116,15 @@ abstract class dev.kmemo.tck/CacheStoreContract { // dev.kmemo.tck/CacheStoreCon
 
     // Targets: [native]
     final fun without a ttl an entry never expires() // dev.kmemo.tck/CacheStoreContract.without a ttl an entry never expires|without a ttl an entry never expires(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun a scope is compared whole and exactly(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.a scope is compared whole and exactly|a scope is compared whole and exactly(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun a tag is compared whole and exactly(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.a tag is compared whole and exactly|a tag is compared whole and exactly(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun an entry keeps every character of its text(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.an entry keeps every character of its text|an entry keeps every character of its text(){}[0]
 
     // Targets: [js, wasmJs]
     final fun an entry keeps its tags through a round trip(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.an entry keeps its tags through a round trip|an entry keeps its tags through a round trip(){}[0]

@@ -75,7 +75,7 @@ cache is plaintext, and no seam in a library changes that.
 | `EntryCipher` + `EncryptedStore` | A, B | Encrypts prompt and response before they reach any store. The seam only: kmemo ships no cryptography, so the key, the algorithm and their lifecycle are yours. |
 | The randomized-encryption check | A, B | `EncryptedStore` verifies on its first write that encrypting the same plaintext twice differs, and refuses to run otherwise. Deterministic encryption leaks equality, and two rows with the same ciphertext are two people who asked the same question. |
 | `EntryCipher.identity` | operational | Names the key and algorithm in force, so a rotation is loud rather than silent. |
-| `forTenant` + `requireTenant` | C | Partitions the whole key space, including the exact-match fast path. `requireTenant` refuses a call that did not come through a view, so isolation does not depend on nobody forgetting a parameter. |
+| `forTenant` + `requireTenant` | C | Partitions the whole key space, including the exact-match fast path. `requireTenant` refuses a call that did not come through a view, so isolation does not depend on nobody forgetting a parameter. The store has to compare a scope whole and exactly, which `CacheStoreContract` checks. |
 | `CachePolicy` | A, B | Vetoes a write entirely, so a prompt that must never be persisted is not. Read the ordering caveat below. |
 | `context` | correctness | Keeps one model's answer, or one conversation's, from serving another. Not a security control: use a tenant for that. |
 | `kmemo-slf4j` prompt redaction | A | Redacts prompts in logs by default, because logs are a store nobody thinks of as one. |

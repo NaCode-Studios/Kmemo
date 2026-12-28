@@ -1,5 +1,8 @@
 public abstract class dev/kmemo/tck/CacheStoreContract {
 	public fun <init> ()V
+	public final fun a scope is compared whole and exactly ()V
+	public final fun a tag is compared whole and exactly ()V
+	public final fun an entry keeps every character of its text ()V
 	public final fun an entry keeps its tags through a round trip ()V
 	public final fun an entry past its ttl is never returned by search ()V
 	public final fun an entry past its ttl is not counted by size ()V

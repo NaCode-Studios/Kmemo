@@ -44,7 +44,7 @@ internal object ContextPartition {
     val tagOfNothing: String = TAG_PREFIX + digest(emptyList())
 
     /** Each part is preceded by its length, or `["a", "b"]` and `["ab"]` would be one context. */
-    private fun digest(parts: List<String>): String {
+    fun digest(parts: List<String>): String {
         val encoded = parts.map { it.encodeToByteArray() }
         val message = ByteArray(encoded.sumOf { it.size + Int.SIZE_BYTES })
         var at = 0

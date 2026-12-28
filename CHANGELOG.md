@@ -10,7 +10,11 @@ A question was compared together with everything around it, so a long system pro
 retrieved document made any two questions look alike. The Spring AI advisor and the LangChain4j wrapper did this
 on every call, and neither told one model from another. Only the question is compared by meaning now.
 
-Caches filled through either adapter, or through `context`, start cold once. Code written against `2.4` needs
+`forTenant` works on Redis and Postgres now. On Redis a tenant never had a hit, and on Postgres every write
+failed. `RedisStore` also stopped working when a second process, or the same one after a restart, found its
+index already there.
+
+Caches filled through either adapter, through `context` or in Redis start cold once. Code written against `2.4` needs
 no change and no recompiling, unless it includes a `CacheStore` of its own. See the
 [migration guide](docs/MIGRATION.md).
 
@@ -33,6 +37,8 @@ no change and no recompiling, unless it includes a `CacheStore` of its own. See 
   the model is called, because `clear(scope)` finds those entries by their tag and would leave them behind.
 - `KmemoAdvisor` and `CachingChatModel` store the model and the token counts with an answer (M69), so `prices`
   turns their hits into a saving, and a hit names the model that answered.
+- `CacheStoreContract` checks that a scope and a tag are compared whole and exactly (M70), and that a text keeps
+  every character. A store of your own that passed it may fail on case, commas or a NUL.
 
 ### Fixed
 
@@ -44,6 +50,19 @@ no change and no recompiling, unless it includes a `CacheStore` of its own. See 
   time each paid for a model call.
 - `CachingChatModel` failed on `chatAsync` and on `chat(request, options)` (M69), and it hid the capabilities
   and the default parameters of the model it wraps.
+- `RedisStore` worked only in the process that created its index (M70). Any other read nothing until its first
+  write, and every write failed with `Duplicate field in schema`. That includes the same process after a restart.
+- `RedisStore` ignored case in a scope and in a tag, split them at a comma and cut them at a NUL (M70). `Acme`
+  and `acme` shared answers. A tenant's entries were indexed under the tenant alone, so the tenant never found
+  them and a plain scope of the same name did.
+- `RedisStore.clear(scope)` and `RedisStore.invalidateByTag` stopped after 10,000 entries (M70), and the rest
+  went on being served.
+- `PostgresStore` failed on every write through `forTenant` (M70), and on a prompt or an answer containing a NUL.
+  Postgres does not accept that character, which also separates a tenant from its scope.
+- `thresholds` and `prices` set for a scope were ignored behind `forTenant` (M70). They hold for that scope
+  whichever tenant is asking.
+- `TenantedCache.invalidateByTag` without a scope left the tenant's entries in every scope but the default one
+  (M70), though it promised all of them.
 - `HnswStore` keeps nothing of a scope whose last entry was invalidated by tag (M69). It used to keep the graph
   in memory, and failed on the next entry if the embedding model had changed in between.
 

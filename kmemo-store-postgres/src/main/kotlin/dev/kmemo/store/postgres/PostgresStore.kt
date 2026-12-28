@@ -82,15 +82,15 @@ public class PostgresStore(
             """.trimIndent(),
         ).use { statement ->
             statement.setString(1, entry.id)
-            statement.setString(2, entry.scope)
-            statement.setString(3, entry.prompt)
-            statement.setString(4, entry.response)
+            statement.setString(2, storable(entry.scope))
+            statement.setString(3, storable(entry.prompt))
+            statement.setString(4, storable(entry.response))
             statement.setString(5, encodeVector(entry.embedding))
             statement.setObject(6, entry.createdAt.toJavaInstant().atOffset(ZoneOffset.UTC))
             statement.setObject(7, expiresAt)
             statement.setString(8, encodeMetadata(entry.metadata))
-            statement.setArray(9, connection.createArrayOf("text", entry.tags.toTypedArray()))
-            statement.setString(10, entry.embedder)
+            statement.setArray(9, connection.createArrayOf("text", entry.tags.map(::storable).toTypedArray()))
+            statement.setString(10, storable(entry.embedder))
             statement.setArray(
                 11,
                 connection.createArrayOf("integer", entry.chunkLengths.toTypedArray()),
@@ -114,7 +114,7 @@ public class PostgresStore(
                 """.trimIndent(),
             ).use { statement ->
                 statement.setString(1, encodeVector(embedding))
-                statement.setString(2, scope)
+                statement.setString(2, storable(scope))
                 statement.setObject(3, now())
                 statement.setInt(4, limit)
                 statement.executeQuery().use { rows ->
@@ -122,15 +122,15 @@ public class PostgresStore(
                         while (rows.next()) {
                             val entry = CacheEntry(
                                 id = rows.getString("id"),
-                                scope = rows.getString("scope"),
-                                prompt = rows.getString("prompt"),
-                                response = rows.getString("response"),
+                                scope = original(rows.getString("scope")),
+                                prompt = original(rows.getString("prompt")),
+                                response = original(rows.getString("response")),
                                 embedding = decodeVector(rows.getString("embedding")),
                                 createdAt = rows.getObject("created_at", OffsetDateTime::class.java)
                                     .toInstant().toKotlinInstant(),
                                 metadata = decodeMetadata(rows.getString("metadata")),
                                 tags = decodeTags(rows.getArray("tags")),
-                                embedder = rows.getString("embedder") ?: Embedder.UNDECLARED,
+                                embedder = rows.getString("embedder")?.let(::original) ?: Embedder.UNDECLARED,
                                 chunkLengths = decodeChunkLengths(rows.getArray("chunk_lengths")),
                             )
                             // pgvector `<=>` is cosine distance; similarity is 1 - distance.
@@ -158,8 +158,8 @@ public class PostgresStore(
             "DELETE FROM $table WHERE tags @> ARRAY[?]::text[] AND scope = ?"
         }
         connection.prepareStatement(sql).use { statement ->
-            statement.setString(1, tag)
-            if (scope != null) statement.setString(2, scope)
+            statement.setString(1, storable(tag))
+            if (scope != null) statement.setString(2, storable(scope))
             statement.executeUpdate()
         }
     }
@@ -168,7 +168,7 @@ public class PostgresStore(
         val sql = "SELECT count(*) FROM $table WHERE tags @> ARRAY[?]::text[] " +
             "AND (expires_at IS NULL OR expires_at > ?)"
         connection.prepareStatement(sql).use { statement ->
-            statement.setString(1, tag)
+            statement.setString(1, storable(tag))
             statement.setObject(2, now())
             statement.executeQuery().use { rows ->
                 if (rows.next()) rows.getInt(1) else 0
@@ -184,7 +184,7 @@ public class PostgresStore(
 
     private fun decodeTags(array: java.sql.Array?): Set<String> {
         val raw = array?.array as? Array<*> ?: return emptySet()
-        return raw.filterIsInstance<String>().toSet()
+        return raw.filterIsInstance<String>().mapTo(LinkedHashSet(), ::original)
     }
 
     override suspend fun clear(scope: String?): Unit = withConnection { connection ->
@@ -192,7 +192,7 @@ public class PostgresStore(
             connection.prepareStatement("DELETE FROM $table").use { it.executeUpdate() }
         } else {
             connection.prepareStatement("DELETE FROM $table WHERE scope = ?").use { statement ->
-                statement.setString(1, scope)
+                statement.setString(1, storable(scope))
                 statement.executeUpdate()
             }
         }
@@ -205,7 +205,7 @@ public class PostgresStore(
         }
         connection.prepareStatement(sql).use { statement ->
             statement.setObject(1, now())
-            if (scope != null) statement.setString(2, scope)
+            if (scope != null) statement.setString(2, storable(scope))
             statement.executeQuery().use { rows ->
                 if (rows.next()) rows.getInt(1) else 0
             }
@@ -289,6 +289,26 @@ public class PostgresStore(
 
     private fun now(): OffsetDateTime = clock.now().toJavaInstant().atOffset(ZoneOffset.UTC)
 
+    /**
+     * [text] without a NUL, the one character Postgres refuses in `text` and in `jsonb`.
+     *
+     * Every scope behind `forTenant` has one, between the tenant and the caller's own scope. The stand-in is
+     * a character from the private use area, written twice over where the text already had it, so that no
+     * two texts are stored as one. Everything else is stored as it is, rows from before this included.
+     */
+    private fun storable(text: String): String =
+        if (text.none { it == NUL || it == ESCAPE }) {
+            text
+        } else {
+            text.replace("$ESCAPE", "$ESCAPE$ESCAPE").replace("$NUL", "${ESCAPE}0")
+        }
+
+    /** The text [storable] was given. */
+    private fun original(stored: String): String {
+        if (ESCAPE !in stored) return stored
+        return ESCAPED.replace(stored) { if (it.value.last() == ESCAPE) "$ESCAPE" else "$NUL" }
+    }
+
     private fun encodeVector(vector: FloatArray): String =
         vector.joinToString(separator = ",", prefix = "[", postfix = "]")
 
@@ -299,14 +319,20 @@ public class PostgresStore(
     }
 
     private fun encodeMetadata(metadata: Map<String, String>): String =
-        json.encodeToString(METADATA_SERIALIZER, metadata)
+        json.encodeToString(
+            METADATA_SERIALIZER, metadata.entries.associate { storable(it.key) to storable(it.value) },
+        )
 
     private fun decodeMetadata(text: String?): Map<String, String> {
         if (text.isNullOrBlank()) return emptyMap()
         return json.decodeFromString(METADATA_SERIALIZER, text)
+            .entries.associate { original(it.key) to original(it.value) }
     }
 
     private companion object {
+        private const val NUL = '\u0000'
+        private const val ESCAPE = '\uE000'
+        private val ESCAPED = Regex("$ESCAPE[0$ESCAPE]")
         private val IDENTIFIER = Regex("[A-Za-z_][A-Za-z0-9_]*")
         private val METADATA_SERIALIZER = MapSerializer(String.serializer(), String.serializer())
     }

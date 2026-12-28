@@ -4,6 +4,7 @@ import dev.kdrant.transport.rest.Kdrant
 import dev.kdrant.QdrantClient
 import dev.kmemo.CacheStore
 import dev.kmemo.tck.CacheStoreContract
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.AfterAll
 import org.junit.jupiter.api.Assumptions.assumeTrue
 import org.junit.jupiter.api.BeforeAll
@@ -11,6 +12,8 @@ import org.testcontainers.DockerClientFactory
 import org.testcontainers.containers.GenericContainer
 import org.testcontainers.utility.DockerImageName
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.time.Duration
 
 /**
@@ -27,13 +30,28 @@ import kotlin.time.Duration
  */
 class QdrantStoreConformanceTest : CacheStoreContract() {
 
-    override fun createStore(ttl: Duration?): CacheStore = QdrantStore(
+    override fun createStore(ttl: Duration?): CacheStore = open(counter.incrementAndGet(), ttl)
+
+    private fun open(n: Int, ttl: Duration? = null) = QdrantStore(
         client = client,
         dimensions = DIMENSIONS,
-        collection = "kmemo_cache_${counter.incrementAndGet()}",
+        collection = "kmemo_cache_$n",
         ttl = ttl,
         clock = clock,
     )
+
+    /** What a second process has, and the first one after a restart. */
+    @Test
+    fun `a second store on the same collection reads, writes and clears what the first one stored`() = runTest {
+        val n = counter.incrementAndGet()
+        open(n).put(entry("a", tags = setOf("price-list")))
+
+        assertEquals(listOf("a"), open(n).search("default", floatArrayOf(1f, 0f), 10).map { it.entry.id })
+        val second = open(n)
+        second.put(entry("b"))
+        assertEquals(1, open(n).invalidateByTag("price-list"))
+        assertEquals(1, second.size())
+    }
 
     companion object {
         /**

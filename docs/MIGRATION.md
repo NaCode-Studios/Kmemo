@@ -5,9 +5,9 @@ says who it affects, and most readers affected by none of them change a version 
 
 # Migrating from 2.4 to 2.5
 
-Change the version and stop, unless you use the Spring AI advisor, the LangChain4j wrapper, a `context` or a
-store of your own. The first three start cold once: entries are filed differently, and the old ones are not
-read again.
+Change the version and stop, unless you use the Spring AI advisor, the LangChain4j wrapper, a `context`,
+`RedisStore`, `forTenant` or a store of your own. The first four start cold once: entries are filed differently,
+and the old ones are not read again.
 
 ## `context` is compared exactly
 
@@ -34,10 +34,30 @@ To leave something out of the comparison, pass a `RequestContext` and start from
 
 Entries written by an earlier version stay in the scope until they expire. `clear` removes them sooner.
 
+## `RedisStore` finds entries by a digest of the scope and the tags
+
+The index you have is kept, and gains two fields on the first call. Entries already in Redis are not read again
+and still count in `size()`. If your store has no TTL, call `clear()` once with no scope to remove them.
+
+Do not run 2.4 and 2.5 on one index. They do not find each other's entries, so a tag invalidated by one is still
+served by the other.
+
+## `forTenant` uses the thresholds and prices you set
+
+A threshold or a price set for `support` now holds for the `support` scope of every tenant. Until 2.4 it was
+ignored and the global threshold was in force, so check the hit rate of those scopes after the upgrade.
+
+`invalidateByTag(tag)` on a tenant reaches all of its scopes. Entries written before 2.5 are found only in the
+default scope, or in the scope you name.
+
 ## If you wrote a `CacheStore`
 
 Implement `sizeByTag`, which counts the entries carrying a tag. The default throws, and `size(scope)` passes that
 on. The store conformance suite tests it.
+
+The suite also checks that a scope and a tag are compared whole and exactly, with case, commas, spaces and a NUL
+included. `forTenant` puts a NUL between the tenant and the scope, so a store that cannot hold one cannot be used
+with it.
 
 A store that does not implement `invalidateByTag` either keeps working as it did, but it cannot be used with a
 `context`, the Spring AI advisor or the LangChain4j wrapper. They throw an `UnsupportedOperationException` before

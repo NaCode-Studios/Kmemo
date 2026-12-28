@@ -17,6 +17,7 @@ import dev.kmemo.internal.NegativeCache
 import dev.kmemo.internal.ShadowRun
 import dev.kmemo.internal.SharedStream
 import dev.kmemo.internal.StreamCoalescer
+import dev.kmemo.internal.TenantPartition
 import dev.kmemo.store.InMemoryStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
@@ -386,7 +387,7 @@ public class SemanticCache(
      */
     private fun recordSaving(scope: String, metadata: Map<String, String>, counted: Boolean): Double {
         if (!counted) return 0.0
-        return savingsByScope[ContextPartition.scopeOf(scope)]?.record(metadata) ?: 0.0
+        return savingsByScope.setFor(scope)?.record(metadata) ?: 0.0
     }
 
     /**
@@ -988,6 +989,19 @@ public class SemanticCache(
     }
 
     /**
+     * Drops every entry of [tenant] carrying [tag], in whichever scope it is.
+     *
+     * The default scope is asked by its name as well, since an entry written before `2.5.0` says nothing
+     * about its tenant except in its scope.
+     */
+    internal suspend fun invalidateTenant(tenant: String, tag: String): Int {
+        val removed = invalidateByTag(tag, TenantPartition.of(tenant, DEFAULT_SCOPE)) +
+            store.invalidateByTag(TenantPartition.tagOf(tenant, tag))
+        if (removed > 0) exactCache?.clear(null)
+        return removed
+    }
+
+    /**
      * Removes every entry in [scope], whatever context it was keyed on, or the whole cache when [scope]
      * is `null`.
      *
@@ -1053,7 +1067,7 @@ public class SemanticCache(
      */
     public fun forTenant(tenant: String): TenantedCache {
         require(tenant.isNotBlank()) { "tenant must not be blank; a blank tenant is a shared key space" }
-        require(!tenant.contains(TENANT_SEPARATOR)) {
+        require(!TenantPartition.isTenanted(tenant)) {
             "tenant must not contain the partition separator, or one tenant could spell another's scope"
         }
         return TenantedCache(this, tenant)
@@ -1069,7 +1083,7 @@ public class SemanticCache(
      */
     private fun requireTenanted(scope: String) {
         if (!requireTenant) return
-        require(scope.contains(TENANT_SEPARATOR)) {
+        require(TenantPartition.isTenanted(scope)) {
             "this cache requires a tenant and scope '$scope' has none. Call forTenant(...) and use the " +
                 "view it returns. A missing tenant is refused rather than defaulted, because a default " +
                 "is what silently puts two customers back in one key space."
@@ -1141,7 +1155,7 @@ public class SemanticCache(
                 CacheEvent.Hit(
                     ContextPartition.scopeOf(scope), prompt, recalled.entry.prompt, 1.0, recalled.entry.id,
                     EventTimings.NONE,
-                    saved, prices[ContextPartition.scopeOf(scope)]?.currency,
+                    saved, prices.setFor(scope)?.currency,
                 ),
             )
         }
@@ -1198,8 +1212,19 @@ public class SemanticCache(
      * [AdaptiveThresholds].
      */
     private fun thresholdFor(partition: String): Double {
+        val learned = adaptiveThresholds?.recommendationFor(ContextPartition.scopeOf(partition))
+        return learned ?: thresholds.setFor(partition) ?: threshold
+    }
+
+    /**
+     * What was configured for the scope of [partition].
+     *
+     * A threshold or a price is set for a use of the cache, and `support` is that use whichever tenant is
+     * asking. What traffic teaches is kept per tenant instead, see [thresholdFor].
+     */
+    private fun <T> Map<String, T>.setFor(partition: String): T? {
         val scope = ContextPartition.scopeOf(partition)
-        return adaptiveThresholds?.recommendationFor(scope) ?: thresholds[scope] ?: threshold
+        return get(scope) ?: get(TenantPartition.scopeOf(scope))
     }
 
     /**
@@ -1394,7 +1419,7 @@ public class SemanticCache(
             CacheEvent.Hit(
                 ContextPartition.scopeOf(scope), prompt, hit.matchedPrompt, hit.similarity, hit.entryId,
                 EventTimings(embedNanos, searchNanos, verifierNanos),
-                saved, prices[ContextPartition.scopeOf(scope)]?.currency,
+                saved, prices.setFor(scope)?.currency,
             ),
         )
     }
@@ -1559,13 +1584,14 @@ public class SemanticCache(
         embedding = embedding,
         createdAt = clock.now(),
         metadata = metadata,
-        tags = if (ContextPartition.isPartition(scope)) tags + partitionTags(scope, tags) else tags,
+        tags = tags + partitionTags(scope, tags) + TenantPartition.tagsOf(scope, tags),
         embedder = embedderIdentity,
         chunkLengths = chunkLengths,
     )
 
     /** What lets [clear], [size] and [invalidateByTag] on a scope find an entry in a partition of it. */
     private fun partitionTags(partition: String, tags: Set<String>): Set<String> {
+        if (!ContextPartition.isPartition(partition)) return emptySet()
         val scope = ContextPartition.scopeOf(partition)
         return tags.mapTo(mutableSetOf(ContextPartition.tagOf(scope))) { ContextPartition.tagOf(scope, it) }
     }
@@ -1704,15 +1730,5 @@ public class SemanticCache(
 
         /** Pending write-behind writes buffered before a write falls through synchronously. */
         public const val DEFAULT_WRITE_BEHIND_CAPACITY: Int = 1_024
-
-        /**
-         * What [TenantedCache] puts between a tenant and a scope.
-         *
-         * A character no scope name has any business containing, for the reason every key in this
-         * library is separated this way: a tenant and a scope joined by an ordinary character would let
-         * one pair of them spell another, and a tenant that can spell another tenant's partition is the
-         * failure this whole mechanism exists to close.
-         */
-        internal const val TENANT_SEPARATOR: Char = '\u0000'
     }
 }

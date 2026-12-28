@@ -443,6 +443,78 @@ public abstract class CacheStoreContract {
         assertEquals(1, store.size())
     }
 
+    // ---- names a caller chose --------------------------------------------------------------------
+
+    /**
+     * What a scope or a tag may look like, picked so that each is somebody else's after one liberty: a
+     * change of case, a separator taken literally, a space trimmed, an operator obeyed.
+     *
+     * The first is not contrived. A tenant's scope is the tenant, a NUL and the caller's own scope, so a
+     * store that cannot hold one cannot serve a cache with tenants.
+     */
+    private val names = listOf(
+        "acme\u0000default", "acme\u0000support", "Acme\u0000default", "acme", "Acme", "default", "support",
+        "acme default", " acme", "acme ", "acme,default", "acme|default", "acme\\default", "acme*", "acme?", "*",
+        "gpt-4o|t=0.0|v3", "v3", "{acme}", "$" + "acme", "'acme'", "\"acme\"", "%acme%", "acme\tdefault",
+        "acme\ndefault", "acme#context:0123456789abcdef0123456789abcdef", "gr\u00F6\u00DFe", "GR\u00D6SSE",
+        "\uD83E\uDDE5", "\uE000",
+    )
+
+    @Test
+    public fun `a scope is compared whole and exactly`(): TestResult = runTest {
+        val store = createStore()
+        names.forEachIndexed { i, scope -> store.put(entry("entry-$i", scope = scope)) }
+
+        names.forEachIndexed { i, scope ->
+            val found = store.search(scope, query, names.size).map { it.entry }
+            assertEquals(listOf("entry-$i"), found.map { it.id }, "search in ${shown(scope)}")
+            assertEquals(scope, found.single().scope)
+            assertEquals(1, store.size(scope), "size of ${shown(scope)}")
+        }
+        names.forEachIndexed { i, scope ->
+            store.clear(scope)
+            assertEquals(names.size - i - 1, store.size(), "left after clearing ${shown(scope)}")
+        }
+    }
+
+    @Test
+    public fun `a tag is compared whole and exactly`(): TestResult = runTest {
+        if (!supportsTagInvalidation) return@runTest
+        val store = createStore()
+        names.forEachIndexed { i, tag -> store.put(entry("entry-$i", scope = "scope-$i", tags = setOf(tag))) }
+
+        names.forEachIndexed { i, tag ->
+            assertEquals(setOf(tag), store.search("scope-$i", query, 1).single().entry.tags)
+            assertEquals(1, store.sizeByTag(tag), "entries tagged ${shown(tag)}")
+        }
+        names.forEachIndexed { i, tag ->
+            assertEquals(1, store.invalidateByTag(tag), "invalidated by ${shown(tag)}")
+            assertEquals(0, store.size("scope-$i"), "left after invalidating ${shown(tag)}")
+        }
+    }
+
+    /** Models do return a NUL now and then, and by then the answer has been paid for. */
+    @Test
+    public fun `an entry keeps every character of its text`(): TestResult = runTest {
+        val store = createStore()
+        val text = "a\u0000b \"c\" 'd' \\e {f}, \uD83E\uDDE5 \uE000\n"
+        store.put(
+            CacheEntry(
+                id = "a", scope = "default", prompt = text, response = text, embedding = floatArrayOf(1f, 0f),
+                createdAt = clock.now(), metadata = mapOf(text to text),
+            ),
+        )
+
+        val found = store.search("default", query, 1).single().entry
+
+        assertEquals(text, found.prompt)
+        assertEquals(text, found.response)
+        assertEquals(mapOf(text to text), found.metadata)
+    }
+
+    private fun shown(name: String): String =
+        "'" + name.replace("\u0000", "\\0").replace("\t", "\\t").replace("\n", "\\n") + "'"
+
     // ---- helpers ---------------------------------------------------------------------------------
 
     private val query = floatArrayOf(1f, 0f)
