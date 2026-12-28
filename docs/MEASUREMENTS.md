@@ -734,8 +734,9 @@ paragraph score as the same prompt, and a guard that reads a question has nothin
 document as `context` instead asks for an answer given from that same document and compares only the
 question. That leaves 3. One of them is a miss by the embedder, which reads "When was the most recent Super
 Bowl hosted in the South Florida/Miami area?" and "What was the most recent Super Bowl hosted in the South
-Florida/Miami area?" as one question. The other two are the same question labelled twice in the corpus, once
-as "2014" and once as "2014.", so the answer served is right and the count is strict.
+Florida/Miami area?" as one question. The other two are questions the corpus asks twice under two labels: one
+is "2014" and "2014.", the other a shorter and a longer phrase for the same thing. Both answers served are
+right, and the count is strict.
 
 ```bash
 python tools/rag-corpus/fetch.py && ./gradlew :examples:test --tests '*RagPipelineTest*'
