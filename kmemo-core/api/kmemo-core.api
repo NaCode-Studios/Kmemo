@@ -232,6 +232,7 @@ public abstract interface class dev/kmemo/CacheStore {
 	public abstract fun search (Ljava/lang/String;[FILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public abstract fun size (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun size$default (Ldev/kmemo/CacheStore;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public fun sizeByTag (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun touch (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -240,6 +241,7 @@ public final class dev/kmemo/CacheStore$DefaultImpls {
 	public static fun invalidateByTag (Ldev/kmemo/CacheStore;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun invalidateByTag$default (Ldev/kmemo/CacheStore;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public static synthetic fun size$default (Ldev/kmemo/CacheStore;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public static fun sizeByTag (Ldev/kmemo/CacheStore;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static fun touch (Ldev/kmemo/CacheStore;Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -278,6 +280,15 @@ public final class dev/kmemo/CandidateTrace {
 
 public final class dev/kmemo/CatchingKt {
 	public static final fun catching (Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+}
+
+public final class dev/kmemo/ComputedAnswer {
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;Z)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;ZILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public final fun getCacheable ()Z
+	public final fun getMetadata ()Ljava/util/Map;
+	public final fun getResponse ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
 }
 
 public abstract interface class dev/kmemo/ConfidenceVerifier : dev/kmemo/Verifier {
@@ -489,6 +500,8 @@ public final class dev/kmemo/SemanticCache {
 	public final fun forTenant (Ljava/lang/String;)Ldev/kmemo/TenantedCache;
 	public final fun get (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun get$default (Ldev/kmemo/SemanticCache;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getOrCompute (Ljava/lang/String;Ljava/util/List;Ljava/util/Set;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getOrCompute$default (Ldev/kmemo/SemanticCache;Ljava/lang/String;Ljava/util/List;Ljava/util/Set;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun getOrPut (Ljava/lang/String;Ldev/kmemo/ResponseCodec;Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getOrPut (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getOrPut (Ljava/lang/String;Ljava/util/List;Ljava/util/Set;Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -578,6 +591,13 @@ public final class dev/kmemo/SemanticCacheBuilderKt {
 	public static synthetic fun semanticCache$default (Ldev/kmemo/Embedder;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)Ldev/kmemo/SemanticCache;
 }
 
+public final class dev/kmemo/ServedAnswer {
+	public fun <init> (Ljava/lang/String;Ldev/kmemo/CacheLookup$Hit;)V
+	public final fun getHit ()Ldev/kmemo/CacheLookup$Hit;
+	public final fun getResponse ()Ljava/lang/String;
+	public fun toString ()Ljava/lang/String;
+}
+
 public final class dev/kmemo/ShadowDecision {
 	public fun <init> (DZLdev/kmemo/MissReason;Ljava/lang/Double;Ljava/lang/String;Ljava/lang/String;)V
 	public final fun getBestSimilarity ()Ljava/lang/Double;
@@ -614,6 +634,8 @@ public final class dev/kmemo/TenantedCache {
 	public static synthetic fun explain$default (Ldev/kmemo/TenantedCache;Ljava/lang/String;Ljava/lang/String;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun get (Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public static synthetic fun get$default (Ldev/kmemo/TenantedCache;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
+	public final fun getOrCompute (Ljava/lang/String;Ljava/util/List;Ljava/util/Set;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public static synthetic fun getOrCompute$default (Ldev/kmemo/TenantedCache;Ljava/lang/String;Ljava/util/List;Ljava/util/Set;Ljava/lang/String;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;ILjava/lang/Object;)Ljava/lang/Object;
 	public final fun getOrPut (Ljava/lang/String;Ldev/kmemo/ResponseCodec;Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getOrPut (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun getOrPut (Ljava/lang/String;Ljava/util/List;Ljava/util/Set;Ljava/lang/String;Ljava/util/Map;Lkotlin/jvm/functions/Function2;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
@@ -1204,6 +1226,7 @@ public final class dev/kmemo/store/EncryptedStore : dev/kmemo/CacheStore {
 	public fun remove (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun search (Ljava/lang/String;[FILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun size (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun sizeByTag (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun touch (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }
 
@@ -1220,6 +1243,7 @@ public final class dev/kmemo/store/InMemoryStore : dev/kmemo/CacheStore {
 	public fun remove (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun search (Ljava/lang/String;[FILkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun size (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public fun sizeByTag (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public final fun stats (Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 	public fun touch (Ljava/lang/String;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
 }

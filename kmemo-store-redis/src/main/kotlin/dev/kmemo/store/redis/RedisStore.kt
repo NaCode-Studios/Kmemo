@@ -17,12 +17,14 @@ import kotlinx.coroutines.future.await
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.SetSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.nio.charset.StandardCharsets.US_ASCII
 import java.nio.charset.StandardCharsets.UTF_8
+import java.security.MessageDigest
 import kotlin.time.Clock
 import kotlin.time.Instant
 import kotlin.time.Duration
@@ -36,9 +38,14 @@ import kotlin.time.Duration
  * nearest-neighbour search is Redis's `FT.SEARCH ... KNN`, on an exact `FLAT` index so results match
  * the conformance suite's ordering.
  *
- * **Layout.** Each entry is a Redis hash at `"<keyPrefix><id>"`. Scope is a `TAG` field, the embedding a
- * `FLOAT32` `VECTOR` field, and expiry a numeric `expiresAt` (epoch millis) field. A single RediSearch
- * index (created lazily on the first [put], once the embedding dimension is known) covers all of them.
+ * **Layout.** Each entry is a Redis hash at `"<keyPrefix><id>"`. The embedding is a `FLOAT32` `VECTOR` field,
+ * expiry a numeric `expiresAt` (epoch millis) field, and the scope and the tags are found by a digest of each
+ * in a `TAG` field, because RediSearch ignores case in a tag, splits it at a comma and ends it at a NUL. A
+ * single RediSearch index covers all of them. The first [put] creates it, once the embedding dimension is
+ * known, and every other process finds it there.
+ *
+ * Entries written before `2.5.0` have no digests, so they are never served. They go when their TTL ends, or
+ * with [clear] on every scope.
  *
  * **Expiry.** TTL is enforced two ways that agree in production and stay testable: every read filters on
  * `expiresAt > now(clock)`, so expiry follows the injected [clock] deterministically; and a real Redis
@@ -46,7 +53,7 @@ import kotlin.time.Duration
  * `expiresAt = Long.MAX_VALUE`.
  *
  * **Requirements.** Redis with the RediSearch module (e.g. `redis/redis-stack`). If the module is
- * absent, the first [put] fails fast with a clear message rather than silently degrading to no search.
+ * absent, the first call fails fast with a clear message rather than silently degrading to no search.
  *
  * @param connection an open Lettuce connection with a **byte-array** codec, speaking **RESP2** (this
  *   store parses `FT.SEARCH` replies as classic RESP2 arrays; RESP3 returns a map it does not decode).
@@ -87,22 +94,26 @@ public class RedisStore(
     private val json = Json
 
     private val indexMutex = Mutex()
-    @Volatile private var indexDimensions = -1
+
+    /** What is known of the index, or `null` while there is none. */
+    @Volatile private var index: Index? = null
 
     override suspend fun put(entry: CacheEntry) {
-        ensureIndex(entry.dimensions)
+        createIndexIfMissing(entry.dimensions)
 
         val nowMillis = clock.now().toEpochMilliseconds()
         val expiresAtMillis = ttl?.let { nowMillis + it.inWholeMilliseconds } ?: Long.MAX_VALUE
 
         val fields = linkedMapOf(
             field(SCOPE) to entry.scope.toByteArray(UTF_8),
+            field(SCOPE_KEY) to keyOf(entry.scope).toByteArray(US_ASCII),
             field(PROMPT) to entry.prompt.toByteArray(UTF_8),
             field(RESPONSE) to entry.response.toByteArray(UTF_8),
             field(CREATED_AT) to entry.createdAt.toEpochMilliseconds().toString().toByteArray(US_ASCII),
             field(EXPIRES_AT) to expiresAtMillis.toString().toByteArray(US_ASCII),
             field(METADATA) to encodeMetadata(entry.metadata),
-            field(TAGS) to entry.tags.joinToString(",").toByteArray(UTF_8),
+            field(TAGS) to json.encodeToString(TAGS_SERIALIZER, entry.tags).toByteArray(UTF_8),
+            field(TAG_KEYS) to entry.tags.joinToString(",", transform = ::keyOf).toByteArray(US_ASCII),
             // Stored, never indexed. Nothing queries by embedder: the cache compares it after the
             // search, on entries it already has in hand, and an index on a field with one value per
             // deployment would cost writes and buy nothing.
@@ -121,13 +132,13 @@ public class RedisStore(
 
     override suspend fun search(scope: String, embedding: FloatArray, limit: Int): List<ScoredEntry> {
         require(limit > 0) { "limit must be positive, was $limit" }
-        if (indexDimensions == -1) return emptyList()
-        check(embedding.size == indexDimensions) {
+        val dimensions = (findIndex() ?: return emptyList()).dimensions
+        check(dimensions == null || embedding.size == dimensions) {
             "query embedding has ${embedding.size} dimensions but the store holds " +
-                "$indexDimensions-dimensional vectors; the embedding model likely changed."
+                "$dimensions-dimensional vectors; the embedding model likely changed."
         }
 
-        val query = "(@$SCOPE:{${escapeTag(scope)}} @$EXPIRES_AT:[(${clock.now().toEpochMilliseconds()} +inf])" +
+        val query = "(${inScope(scope)} ${live()})" +
             "=>[KNN $limit @$EMBEDDING \$BLOB AS $SCORE]"
         val args = CommandArgs(CODEC)
             .add(indexName)
@@ -146,36 +157,20 @@ public class RedisStore(
 
     override suspend fun remove(id: String): Boolean = commands.del(keyFor(id)).await() > 0L
 
-    override suspend fun invalidateByTag(tag: String, scope: String?): Int {
-        if (indexDimensions == -1) return 0
-        val scopeFilter = if (scope == null) "" else " @$SCOPE:{${escapeTag(scope)}}"
-        val query = "(@$TAGS:{${escapeTag(tag)}}$scopeFilter)"
-        val args = CommandArgs(CODEC)
-            .add(indexName).add(query)
-            .add("NOCONTENT")
-            .add("LIMIT").add(0L).add(MAX_CLEAR.toLong())
-            .add("DIALECT").add(2L)
-        val reply = commands.dispatch(Ft.SEARCH, NestedMultiOutput(CODEC), args).await()
-        // With NOCONTENT the reply is [total, key1, key2, ...], the same shape matchingKeys parses.
-        val keys = reply.drop(1).filterIsInstance<ByteArray>()
-        if (keys.isEmpty()) return 0
-        commands.del(*keys.toTypedArray()).await()
-        return keys.size
-    }
+    override suspend fun invalidateByTag(tag: String, scope: String?): Int =
+        deleteMatching(if (scope == null) tagged(tag) else "(${tagged(tag)} ${inScope(scope)})")
 
     override suspend fun clear(scope: String?) {
-        if (indexDimensions == -1) return
-        val keys = matchingKeys(scope)
-        if (keys.isNotEmpty()) commands.del(*keys.toTypedArray()).await()
+        deleteMatching(if (scope == null) "*" else inScope(scope))
     }
 
-    override suspend fun size(scope: String?): Int {
-        if (indexDimensions == -1) return 0
-        val filter = if (scope == null) {
-            "@$EXPIRES_AT:[(${clock.now().toEpochMilliseconds()} +inf]"
-        } else {
-            "(@$SCOPE:{${escapeTag(scope)}} @$EXPIRES_AT:[(${clock.now().toEpochMilliseconds()} +inf])"
-        }
+    override suspend fun size(scope: String?): Int =
+        count(if (scope == null) live() else "(${inScope(scope)} ${live()})")
+
+    override suspend fun sizeByTag(tag: String): Int = count("(${tagged(tag)} ${live()})")
+
+    private suspend fun count(filter: String): Int {
+        if (findIndex() == null) return 0
         val args = CommandArgs(CODEC)
             .add(indexName).add(filter)
             .add("LIMIT").add(0L).add(0L)
@@ -190,68 +185,109 @@ public class RedisStore(
 
     // ---- index -----------------------------------------------------------------------------------
 
-    private suspend fun ensureIndex(dimensions: Int) {
-        if (indexDimensions == dimensions) return
-        indexMutex.withLock {
-            if (indexDimensions == dimensions) return
-            require(indexDimensions == -1) {
-                "embedding dimension mismatch: this store's index holds $indexDimensions-dimensional " +
-                    "vectors, but an entry has $dimensions. One embedding model per store."
-            }
-            createIndex(dimensions)
-            indexDimensions = dimensions
+    /** @property dimensions the width of its vectors, or `null` where RediSearch does not say, before 2.10. */
+    private class Index(val dimensions: Int?)
+
+    private suspend fun createIndexIfMissing(dimensions: Int) {
+        val found = findIndex() ?: indexMutex.withLock { index ?: createIndex(dimensions).also { index = it } }
+        require(found.dimensions == null || found.dimensions == dimensions) {
+            "embedding dimension mismatch: this store's index holds ${found.dimensions}-dimensional " +
+                "vectors, but an entry has $dimensions. One embedding model per store."
         }
+        // An index that does not say its width is held to that of the first entry this process writes.
+        if (found.dimensions == null) index = Index(dimensions)
     }
+
+    /** The index this process or any other made, asked of Redis until there is one. */
+    private suspend fun findIndex(): Index? =
+        index ?: indexMutex.withLock { index ?: openIndex()?.also { index = it } }
 
     /**
-     * Adds the `tags` field to an index created before this version.
+     * Opens the index that is already there, adding the fields an earlier version did not have.
      *
-     * Entries written by that version carry no `tags` hash field, so they are simply never matched by a
-     * tag query — which is correct, they had no tags. They gain one as they are rewritten.
+     * Redis is asked what exists rather than told to create it and its refusal read: the wording of a
+     * refusal differs between commands and between versions.
      */
-    private suspend fun addTagsFieldIfMissing() {
-        val args = CommandArgs(CODEC).add(indexName).add("SCHEMA").add("ADD").add(TAGS).add("TAG")
-        try {
-            commands.dispatch(Ft.ALTER, StatusOutput(CODEC), args).await()
+    private suspend fun openIndex(): Index? {
+        val names = try {
+            commands.dispatch(Ft.LIST, NestedMultiOutput(CODEC), CommandArgs(CODEC)).await()
         } catch (e: RedisCommandExecutionException) {
-            // Already present is the expected outcome on every start after the first.
-            if (!e.message.orEmpty().contains("already", ignoreCase = true)) throw e
+            throw if (e.message.orEmpty().contains("unknown command", ignoreCase = true)) noSearchModule(e) else e
+        }
+        if (names.none { textOf(it) == indexName }) return null
+
+        val attributes = attributes()
+        val missing = listOf(SCOPE_KEY, TAG_KEYS) - attributes.keys
+        if (missing.isNotEmpty()) {
+            val args = CommandArgs(CODEC).add(indexName).add("SCHEMA").add("ADD")
+            missing.forEach { args.add(it).add("TAG") }
+            try {
+                commands.dispatch(Ft.ALTER, StatusOutput(CODEC), args).await()
+            } catch (e: RedisCommandExecutionException) {
+                // Another process may have added them in the meantime.
+                if (!attributes().keys.containsAll(missing)) throw e
+            }
+        }
+        return Index(attributes[EMBEDDING])
+    }
+
+    /** The fields of the index, each with the width of its vectors where it has one. */
+    private suspend fun attributes(): Map<String, Int?> {
+        val info = commands.dispatch(Ft.INFO, NestedMultiOutput(CODEC), CommandArgs(CODEC).add(indexName)).await()
+        val attributes = info.getOrNull(info.indexOfFirst { textOf(it) == "attributes" } + 1) as? List<*>
+        return attributes.orEmpty().filterIsInstance<List<*>>().associate { attribute ->
+            fun valueOf(name: String) =
+                attribute.indices.firstOrNull { it % 2 == 0 && textOf(attribute[it]) == name }
+                    ?.let { textOf(attribute.getOrNull(it + 1)) }
+            valueOf("attribute").orEmpty() to valueOf("dim")?.toIntOrNull()
         }
     }
 
-    private suspend fun createIndex(dimensions: Int) {
+    private suspend fun createIndex(dimensions: Int): Index {
         val args = CommandArgs(CODEC)
             .add(indexName)
             .add("ON").add("HASH")
             .add("PREFIX").add(1L).add(keyPrefix)
             .add("SCHEMA")
-            .add(SCOPE).add("TAG")
-            .add(TAGS).add("TAG")
+            .add(SCOPE_KEY).add("TAG")
+            .add(TAG_KEYS).add("TAG")
             .add(EXPIRES_AT).add("NUMERIC")
             .add(EMBEDDING).add("VECTOR").add("FLAT").add(6L)
             .add("TYPE").add("FLOAT32")
             .add("DIM").add(dimensions.toLong())
             .add("DISTANCE_METRIC").add("COSINE")
-        try {
+        return try {
             commands.dispatch(Ft.CREATE, StatusOutput(CODEC), args).await()
+            Index(dimensions)
         } catch (e: RedisCommandExecutionException) {
-            val message = e.message.orEmpty()
-            // An index built by an earlier version has no tags field, and FT.CREATE will not add one.
-            // FT.ALTER is idempotent enough: it fails when the field is already there, which is fine.
-            if (message.contains("Index already exists", ignoreCase = true)) {
-                addTagsFieldIfMissing()
-                return
-            }
-            if (message.contains("unknown command", ignoreCase = true) || message.contains("FT.CREATE")) {
-                throw IllegalStateException(
-                    "Redis does not have the RediSearch module (FT.CREATE failed). kmemo-store-redis " +
-                        "needs RediSearch — run redis/redis-stack, or a Redis with the search module loaded.",
-                    e,
-                )
-            }
-            throw e
+            // Another process may have created it in the meantime.
+            openIndex() ?: throw e
         }
     }
+
+    private fun noSearchModule(cause: Throwable) = IllegalStateException(
+        "Redis does not have the RediSearch module. kmemo-store-redis needs RediSearch: run " +
+            "redis/redis-stack, or a Redis with the search module loaded.",
+        cause,
+    )
+
+    // ---- filters ---------------------------------------------------------------------------------
+
+    private fun inScope(scope: String): String = "@$SCOPE_KEY:{${keyOf(scope)}}"
+
+    private fun tagged(tag: String): String = "@$TAG_KEYS:{${keyOf(tag)}}"
+
+    private fun live(): String = "@$EXPIRES_AT:[(${clock.now().toEpochMilliseconds()} +inf]"
+
+    /**
+     * What a scope or a tag is found by: 128 bits of its SHA-256, after a letter.
+     *
+     * Nothing in it has a meaning to RediSearch, in the field or in a query, so two names are one only when
+     * they are the same name. The letter keeps a digest that is all digits from being read as a number.
+     */
+    private fun keyOf(name: String): String =
+        MessageDigest.getInstance("SHA-256").digest(name.toByteArray(UTF_8))
+            .take(KEY_BYTES).joinToString("", prefix = "k") { "%02x".format(it) }
 
     // ---- search reply parsing --------------------------------------------------------------------
 
@@ -280,8 +316,7 @@ public class RedisStore(
                 embedding = decodeVector(fields.getValue(EMBEDDING)),
                 createdAt = Instant.fromEpochMilliseconds(fields.string(CREATED_AT).toLong()),
                 metadata = decodeMetadata(fields[METADATA]),
-                tags = fields[TAGS]?.toString(UTF_8)?.split(",")?.filter { it.isNotBlank() }?.toSet()
-                    ?: emptySet(),
+                tags = json.decodeFromString(TAGS_SERIALIZER, fields.string(TAGS)),
                 // An entry written before 2.1.0 carries no embedder field, and `undeclared` is the
                 // honest reading of it: nothing recorded what produced that vector.
                 embedder = fields[EMBEDDER]?.toString(UTF_8)?.takeIf { it.isNotEmpty() }
@@ -295,16 +330,23 @@ public class RedisStore(
         return results
     }
 
-    private suspend fun matchingKeys(scope: String?): List<ByteArray> {
-        val filter = if (scope == null) "*" else "@$SCOPE:{${escapeTag(scope)}}"
-        val args = CommandArgs(CODEC)
-            .add(indexName).add(filter)
-            .add("NOCONTENT")
-            .add("LIMIT").add(0L).add(MAX_CLEAR.toLong())
-            .add("DIALECT").add(2L)
-        val reply = commands.dispatch(Ft.SEARCH, NestedMultiOutput(CODEC), args).await()
-        // With NOCONTENT the reply is [total, key1, key2, ...].
-        return reply.drop(1).filterIsInstance<ByteArray>()
+    /** Deletes everything [filter] finds, a page at a time, and returns how much it was. */
+    private suspend fun deleteMatching(filter: String): Int {
+        if (findIndex() == null) return 0
+        var deleted = 0
+        while (true) {
+            val args = CommandArgs(CODEC)
+                .add(indexName).add(filter)
+                .add("NOCONTENT")
+                .add("LIMIT").add(0L).add(DELETE_PAGE.toLong())
+                .add("DIALECT").add(2L)
+            // With NOCONTENT the reply is [total, key1, key2, ...].
+            val reply = commands.dispatch(Ft.SEARCH, NestedMultiOutput(CODEC), args).await()
+            val keys = reply.drop(1).filterIsInstance<ByteArray>()
+            val gone = if (keys.isEmpty()) 0 else commands.del(*keys.toTypedArray()).await().toInt()
+            deleted += gone
+            if (keys.size < DELETE_PAGE || gone == 0) return deleted
+        }
     }
 
     // ---- encoding helpers ------------------------------------------------------------------------
@@ -347,12 +389,11 @@ public class RedisStore(
 
     private fun Map<String, ByteArray>.string(name: String): String = String(getValue(name), UTF_8)
 
-    /** Escapes RediSearch tag special characters so an arbitrary scope string is a single tag value. */
-    private fun escapeTag(value: String): String = buildString {
-        for (ch in value) {
-            if (ch in TAG_SPECIALS) append('\\')
-            append(ch)
-        }
+    /** A name or a number in a reply: RediSearch sends either as text or as an integer. */
+    private fun textOf(value: Any?): String? = when (value) {
+        is ByteArray -> String(value, UTF_8)
+        is Long -> value.toString()
+        else -> null
     }
 
     /**
@@ -369,6 +410,8 @@ public class RedisStore(
             val CREATE = Ft("CREATE")
             val SEARCH = Ft("SEARCH")
             val ALTER = Ft("ALTER")
+            val INFO = Ft("INFO")
+            val LIST = Ft("_LIST")
         }
     }
 
@@ -382,15 +425,18 @@ public class RedisStore(
         private const val EXPIRES_AT = "expiresAt"
         private const val METADATA = "metadata"
         private const val TAGS = "tags"
+        private const val SCOPE_KEY = "scopeKey"
+        private const val TAG_KEYS = "tagKeys"
         private const val EMBEDDER = "embedder"
         private const val CHUNKS = "chunkLengths"
         private const val EMBEDDING = "embedding"
         private const val SCORE = "__score"
 
-        private const val MAX_CLEAR = 10_000
+        private const val DELETE_PAGE = 10_000
+        private const val KEY_BYTES = 16
 
         private val METADATA_SERIALIZER = MapSerializer(String.serializer(), String.serializer())
-        private const val TAG_SPECIALS = ",.<>{}[]\"':;!@#\$%^&*()-+=~/ \t\n"
+        private val TAGS_SERIALIZER = SetSerializer(String.serializer())
     }
 }
 

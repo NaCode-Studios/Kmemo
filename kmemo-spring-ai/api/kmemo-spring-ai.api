@@ -1,11 +1,25 @@
 public final class dev/kmemo/springai/KmemoAdvisor : org/springframework/ai/chat/client/advisor/api/CallAdvisor, org/springframework/ai/chat/client/advisor/api/StreamAdvisor {
+	public static final field Companion Ldev/kmemo/springai/KmemoAdvisor$Companion;
 	public fun <init> (Ldev/kmemo/SemanticCache;)V
 	public fun <init> (Ldev/kmemo/SemanticCache;I)V
 	public fun <init> (Ldev/kmemo/SemanticCache;ILkotlin/jvm/functions/Function1;)V
 	public synthetic fun <init> (Ldev/kmemo/SemanticCache;ILkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun <init> (Ldev/kmemo/SemanticCache;Ldev/kmemo/springai/RequestContext;)V
+	public fun <init> (Ldev/kmemo/SemanticCache;Ldev/kmemo/springai/RequestContext;I)V
+	public fun <init> (Ldev/kmemo/SemanticCache;Ldev/kmemo/springai/RequestContext;ILkotlin/jvm/functions/Function1;)V
+	public synthetic fun <init> (Ldev/kmemo/SemanticCache;Ldev/kmemo/springai/RequestContext;ILkotlin/jvm/functions/Function1;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
 	public fun adviseCall (Lorg/springframework/ai/chat/client/ChatClientRequest;Lorg/springframework/ai/chat/client/advisor/api/CallAdvisorChain;)Lorg/springframework/ai/chat/client/ChatClientResponse;
 	public fun adviseStream (Lorg/springframework/ai/chat/client/ChatClientRequest;Lorg/springframework/ai/chat/client/advisor/api/StreamAdvisorChain;)Lreactor/core/publisher/Flux;
+	public static final fun contextOf (Lorg/springframework/ai/chat/client/ChatClientRequest;)Ljava/util/List;
 	public fun getName ()Ljava/lang/String;
 	public fun getOrder ()I
+}
+
+public final class dev/kmemo/springai/KmemoAdvisor$Companion {
+	public final fun contextOf (Lorg/springframework/ai/chat/client/ChatClientRequest;)Ljava/util/List;
+}
+
+public abstract interface class dev/kmemo/springai/RequestContext {
+	public abstract fun of (Lorg/springframework/ai/chat/client/ChatClientRequest;)Ljava/util/List;
 }
 

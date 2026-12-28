@@ -169,6 +169,17 @@ public class QdrantStore(
         return matching.toInt()
     }
 
+    override suspend fun sizeByTag(tag: String): Int {
+        prepare()
+        val now = clock.now().toEpochMilliseconds()
+        return client.count(collection, exact = true) {
+            must {
+                TAGS eq tag
+                EXPIRES_AT gt now
+            }
+        }.toInt()
+    }
+
     override suspend fun clear(scope: String?) {
         prepare()
         if (scope == null) {

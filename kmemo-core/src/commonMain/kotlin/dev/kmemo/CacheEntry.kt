@@ -18,6 +18,9 @@ public class CacheEntry(
     /**
      * Partition this entry belongs to. Lookups only ever see entries from their own scope, which is
      * how you keep a `gpt-4o` answer from being served to a `haiku` caller — see [SemanticCache].
+     *
+     * For an entry keyed on a `context` this is the scope followed by `#` and a digest of the context. A
+     * store treats it as any other scope; the cache reports the scope alone in every event.
      */
     public val scope: String,
     /** The prompt exactly as it was seen, kept verbatim because the guards re-read it on every hit. */

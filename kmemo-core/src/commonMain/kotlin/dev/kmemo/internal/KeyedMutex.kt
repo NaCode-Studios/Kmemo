@@ -26,15 +26,42 @@ internal class KeyedMutex {
     private class Holder {
         val mutex = Mutex()
         var waiters = 0
+
+        /** Set once a holder left nothing behind for the others, who then stop taking turns. */
+        var open = false
     }
 
     private val guard = Mutex()
     private val holders = HashMap<String, Holder>()
 
-    suspend fun <T> withKeyLock(key: String, block: suspend () -> T): T {
+    /**
+     * Runs [block] while nobody else runs one for [key].
+     *
+     * Taking turns is for work whose result the next in line can use. When [worthWaitingFor] says, after
+     * [block], that this one left nothing to use, everybody already waiting runs at once instead of
+     * repeating the same wait one after another. Whoever arrives after they have all left takes turns again.
+     */
+    suspend fun <T> withKeyLock(
+        key: String,
+        worthWaitingFor: () -> Boolean = { true },
+        block: suspend () -> T,
+    ): T {
         val holder = guard.withLock { holders.getOrPut(key) { Holder() }.also { it.waiters++ } }
         try {
-            return holder.mutex.withLock { block() }
+            holder.mutex.lock()
+            var held = true
+            try {
+                // Read under the mutex, which is also the only place it is written.
+                if (holder.open) {
+                    holder.mutex.unlock()
+                    held = false
+                }
+                val result = block()
+                if (held && !worthWaitingFor()) holder.open = true
+                return result
+            } finally {
+                if (held) holder.mutex.unlock()
+            }
         } finally {
             withContext(NonCancellable) {
                 guard.withLock {

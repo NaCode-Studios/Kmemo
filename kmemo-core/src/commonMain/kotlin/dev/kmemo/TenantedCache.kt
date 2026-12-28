@@ -1,5 +1,6 @@
 package dev.kmemo
 
+import dev.kmemo.internal.TenantPartition
 import kotlinx.coroutines.flow.Flow
 
 /**
@@ -74,6 +75,15 @@ public class TenantedCache internal constructor(
         metadata: Map<String, String> = emptyMap(),
         compute: suspend (String) -> String,
     ): String = cache.getOrPut(prompt, context, tags, partitioned(scope), metadata, compute)
+
+    /** @see SemanticCache.getOrCompute */
+    public suspend fun getOrCompute(
+        prompt: String,
+        context: List<String> = emptyList(),
+        tags: Set<String> = emptySet(),
+        scope: String = SemanticCache.DEFAULT_SCOPE,
+        compute: suspend (String) -> ComputedAnswer,
+    ): ServedAnswer = cache.getOrCompute(prompt, context, tags, partitioned(scope), compute)
 
     /** @see SemanticCache.getOrPut */
     public suspend fun <T> getOrPut(
@@ -154,10 +164,12 @@ public class TenantedCache internal constructor(
      *
      * Scoped to this tenant even when [scope] is `null`, which is the one place the view's behaviour
      * differs in shape from the cache's rather than only in the scope string. A tenant clearing a tag
-     * across "everything" means everything of theirs.
+     * across "everything" means everything of theirs, in every scope.
+     *
+     * Entries written before `2.5.0` are only found in the default scope, or in the [scope] given here.
      */
     public suspend fun invalidateByTag(tag: String, scope: String? = null): Int =
-        cache.invalidateByTag(tag, partitioned(scope ?: SemanticCache.DEFAULT_SCOPE))
+        if (scope == null) cache.invalidateTenant(tenant, tag) else cache.invalidateByTag(tag, partitioned(scope))
 
     /** @see SemanticCache.clear */
     public suspend fun clear(scope: String = SemanticCache.DEFAULT_SCOPE) {
@@ -171,12 +183,6 @@ public class TenantedCache internal constructor(
     /** @see SemanticCache.invalidate */
     public suspend fun invalidate(id: String): Boolean = cache.invalidate(id)
 
-    /**
-     * The scope the store actually sees: the tenant, then the caller's scope.
-     *
-     * Separated by a character no scope name can contain, for the reason every key in this library is:
-     * a tenant and a scope joined by an ordinary character would let one pair of them spell another, and
-     * a tenant that can spell another tenant's partition is the whole failure back again.
-     */
-    private fun partitioned(scope: String): String = "$tenant $scope"
+    /** The scope the store actually sees: the tenant, then the caller's scope. */
+    private fun partitioned(scope: String): String = TenantPartition.of(tenant, scope)
 }

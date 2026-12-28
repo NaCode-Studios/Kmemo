@@ -29,10 +29,13 @@ package dev.kmemo
  *         perOutputToken = 10.00 / 1_000_000,
  *     )
  * }
- * cache.getOrPut(prompt, scope = "gpt-4o", metadata = mapOf(
- *     "inputTokens" to usage.input.toString(),
- *     "outputTokens" to usage.output.toString(),
- * )) { llm.complete(it) }
+ * cache.getOrCompute(prompt, scope = "gpt-4o") {
+ *     val reply = llm.complete(it)
+ *     ComputedAnswer(reply.text, metadata = mapOf(
+ *         "inputTokens" to reply.usage.input.toString(),
+ *         "outputTokens" to reply.usage.output.toString(),
+ *     ))
+ * }
  *
  * cache.stats().savings["gpt-4o"]   // Savings(amount=..., currency=USD, hits=..., ...)
  * ```

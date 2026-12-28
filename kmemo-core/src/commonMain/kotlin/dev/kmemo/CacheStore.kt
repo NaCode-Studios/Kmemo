@@ -69,6 +69,21 @@ public interface CacheStore {
                 "stored, but invalidateByTag cannot query them — use clear(scope) or scope versioning.",
         )
 
+    /**
+     * Number of live entries carrying [tag], across the whole store.
+     *
+     * The count behind `SemanticCache.size(scope)` for entries keyed on a context, which live in
+     * partitions of a scope that only their tag can reach. Throws by default for the reason
+     * [invalidateByTag] does: a store that cannot look has no business answering `0`.
+     *
+     * @throws UnsupportedOperationException if this store does not index tags.
+     */
+    public suspend fun sizeByTag(tag: String): Int =
+        throw UnsupportedOperationException(
+            "${this::class.simpleName} does not support counting by tag, so entries keyed on a context " +
+                "cannot be counted by scope. size() without a scope counts them.",
+        )
+
     /** Removes every entry in [scope], or the whole store when [scope] is `null`. */
     public suspend fun clear(scope: String? = null)
 

@@ -132,6 +132,7 @@ abstract interface dev.kmemo/CacheStore { // dev.kmemo/CacheStore|null[0]
     abstract suspend fun search(kotlin/String, kotlin/FloatArray, kotlin/Int): kotlin.collections/List<dev.kmemo/ScoredEntry> // dev.kmemo/CacheStore.search|search(kotlin.String;kotlin.FloatArray;kotlin.Int){}[0]
     abstract suspend fun size(kotlin/String? = ...): kotlin/Int // dev.kmemo/CacheStore.size|size(kotlin.String?){}[0]
     open suspend fun invalidateByTag(kotlin/String, kotlin/String? = ...): kotlin/Int // dev.kmemo/CacheStore.invalidateByTag|invalidateByTag(kotlin.String;kotlin.String?){}[0]
+    open suspend fun sizeByTag(kotlin/String): kotlin/Int // dev.kmemo/CacheStore.sizeByTag|sizeByTag(kotlin.String){}[0]
     open suspend fun touch(kotlin/String) // dev.kmemo/CacheStore.touch|touch(kotlin.String){}[0]
 }
 
@@ -906,6 +907,7 @@ final class dev.kmemo.store/EncryptedStore : dev.kmemo/CacheStore { // dev.kmemo
     final suspend fun remove(kotlin/String): kotlin/Boolean // dev.kmemo.store/EncryptedStore.remove|remove(kotlin.String){}[0]
     final suspend fun search(kotlin/String, kotlin/FloatArray, kotlin/Int): kotlin.collections/List<dev.kmemo/ScoredEntry> // dev.kmemo.store/EncryptedStore.search|search(kotlin.String;kotlin.FloatArray;kotlin.Int){}[0]
     final suspend fun size(kotlin/String?): kotlin/Int // dev.kmemo.store/EncryptedStore.size|size(kotlin.String?){}[0]
+    final suspend fun sizeByTag(kotlin/String): kotlin/Int // dev.kmemo.store/EncryptedStore.sizeByTag|sizeByTag(kotlin.String){}[0]
     final suspend fun touch(kotlin/String) // dev.kmemo.store/EncryptedStore.touch|touch(kotlin.String){}[0]
 }
 
@@ -920,6 +922,7 @@ final class dev.kmemo.store/InMemoryStore : dev.kmemo/CacheStore { // dev.kmemo.
     final suspend fun remove(kotlin/String): kotlin/Boolean // dev.kmemo.store/InMemoryStore.remove|remove(kotlin.String){}[0]
     final suspend fun search(kotlin/String, kotlin/FloatArray, kotlin/Int): kotlin.collections/List<dev.kmemo/ScoredEntry> // dev.kmemo.store/InMemoryStore.search|search(kotlin.String;kotlin.FloatArray;kotlin.Int){}[0]
     final suspend fun size(kotlin/String?): kotlin/Int // dev.kmemo.store/InMemoryStore.size|size(kotlin.String?){}[0]
+    final suspend fun sizeByTag(kotlin/String): kotlin/Int // dev.kmemo.store/InMemoryStore.sizeByTag|sizeByTag(kotlin.String){}[0]
     final suspend fun stats(): dev.kmemo.store/InMemoryStoreStats // dev.kmemo.store/InMemoryStore.stats|stats(){}[0]
     final suspend fun touch(kotlin/String) // dev.kmemo.store/InMemoryStore.touch|touch(kotlin.String){}[0]
 
@@ -1134,6 +1137,19 @@ final class dev.kmemo/CandidateTrace { // dev.kmemo/CandidateTrace|null[0]
     final fun toString(): kotlin/String // dev.kmemo/CandidateTrace.toString|toString(){}[0]
 }
 
+final class dev.kmemo/ComputedAnswer { // dev.kmemo/ComputedAnswer|null[0]
+    constructor <init>(kotlin/String, kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin/Boolean = ...) // dev.kmemo/ComputedAnswer.<init>|<init>(kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.Boolean){}[0]
+
+    final val cacheable // dev.kmemo/ComputedAnswer.cacheable|{}cacheable[0]
+        final fun <get-cacheable>(): kotlin/Boolean // dev.kmemo/ComputedAnswer.cacheable.<get-cacheable>|<get-cacheable>(){}[0]
+    final val metadata // dev.kmemo/ComputedAnswer.metadata|{}metadata[0]
+        final fun <get-metadata>(): kotlin.collections/Map<kotlin/String, kotlin/String> // dev.kmemo/ComputedAnswer.metadata.<get-metadata>|<get-metadata>(){}[0]
+    final val response // dev.kmemo/ComputedAnswer.response|{}response[0]
+        final fun <get-response>(): kotlin/String // dev.kmemo/ComputedAnswer.response.<get-response>|<get-response>(){}[0]
+
+    final fun toString(): kotlin/String // dev.kmemo/ComputedAnswer.toString|toString(){}[0]
+}
+
 final class dev.kmemo/EventTimings { // dev.kmemo/EventTimings|null[0]
     constructor <init>(kotlin/Long, kotlin/Long, kotlin/Long) // dev.kmemo/EventTimings.<init>|<init>(kotlin.Long;kotlin.Long;kotlin.Long){}[0]
 
@@ -1228,6 +1244,7 @@ final class dev.kmemo/SemanticCache { // dev.kmemo/SemanticCache|null[0]
     final suspend fun clear(kotlin/String? = ...) // dev.kmemo/SemanticCache.clear|clear(kotlin.String?){}[0]
     final suspend fun explain(kotlin/String, kotlin/String = ..., kotlin.collections/List<kotlin/String> = ...): dev.kmemo/CacheExplanation // dev.kmemo/SemanticCache.explain|explain(kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
     final suspend fun get(kotlin/String, kotlin/String = ..., kotlin.collections/List<kotlin/String> = ...): kotlin/String? // dev.kmemo/SemanticCache.get|get(kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
+    final suspend fun getOrCompute(kotlin/String, kotlin.collections/List<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin/String = ..., kotlin.coroutines/SuspendFunction1<kotlin/String, dev.kmemo/ComputedAnswer>): dev.kmemo/ServedAnswer // dev.kmemo/SemanticCache.getOrCompute|getOrCompute(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.String;kotlin.coroutines.SuspendFunction1<kotlin.String,dev.kmemo.ComputedAnswer>){}[0]
     final suspend fun getOrPut(kotlin/String, kotlin.collections/List<kotlin/String>, kotlin.collections/Set<kotlin/String> = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.coroutines/SuspendFunction1<kotlin/String, kotlin/String>): kotlin/String // dev.kmemo/SemanticCache.getOrPut|getOrPut(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.coroutines.SuspendFunction1<kotlin.String,kotlin.String>){}[0]
     final suspend fun getOrPut(kotlin/String, kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.coroutines/SuspendFunction1<kotlin/String, kotlin/String>): kotlin/String // dev.kmemo/SemanticCache.getOrPut|getOrPut(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.coroutines.SuspendFunction1<kotlin.String,kotlin.String>){}[0]
     final suspend fun getOrPutAll(kotlin.collections/List<kotlin/String>, kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.coroutines/SuspendFunction1<kotlin/String, kotlin/String>): kotlin.collections/List<kotlin/String> // dev.kmemo/SemanticCache.getOrPutAll|getOrPutAll(kotlin.collections.List<kotlin.String>;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.coroutines.SuspendFunction1<kotlin.String,kotlin.String>){}[0]
@@ -1335,6 +1352,17 @@ final class dev.kmemo/SemanticCacheBuilder { // dev.kmemo/SemanticCacheBuilder|n
     final fun use(dev.kmemo.calibration/CalibratedPolicy) // dev.kmemo/SemanticCacheBuilder.use|use(dev.kmemo.calibration.CalibratedPolicy){}[0]
 }
 
+final class dev.kmemo/ServedAnswer { // dev.kmemo/ServedAnswer|null[0]
+    constructor <init>(kotlin/String, dev.kmemo/CacheLookup.Hit?) // dev.kmemo/ServedAnswer.<init>|<init>(kotlin.String;dev.kmemo.CacheLookup.Hit?){}[0]
+
+    final val hit // dev.kmemo/ServedAnswer.hit|{}hit[0]
+        final fun <get-hit>(): dev.kmemo/CacheLookup.Hit? // dev.kmemo/ServedAnswer.hit.<get-hit>|<get-hit>(){}[0]
+    final val response // dev.kmemo/ServedAnswer.response|{}response[0]
+        final fun <get-response>(): kotlin/String // dev.kmemo/ServedAnswer.response.<get-response>|<get-response>(){}[0]
+
+    final fun toString(): kotlin/String // dev.kmemo/ServedAnswer.toString|toString(){}[0]
+}
+
 final class dev.kmemo/ShadowDecision { // dev.kmemo/ShadowDecision|null[0]
     constructor <init>(kotlin/Double, kotlin/Boolean, dev.kmemo/MissReason?, kotlin/Double?, kotlin/String?, kotlin/String?) // dev.kmemo/ShadowDecision.<init>|<init>(kotlin.Double;kotlin.Boolean;dev.kmemo.MissReason?;kotlin.Double?;kotlin.String?;kotlin.String?){}[0]
 
@@ -1374,6 +1402,7 @@ final class dev.kmemo/TenantedCache { // dev.kmemo/TenantedCache|null[0]
     final suspend fun explain(kotlin/String, kotlin/String = ...): dev.kmemo/CacheExplanation // dev.kmemo/TenantedCache.explain|explain(kotlin.String;kotlin.String){}[0]
     final suspend fun explain(kotlin/String, kotlin/String = ..., kotlin.collections/List<kotlin/String> = ...): dev.kmemo/CacheExplanation // dev.kmemo/TenantedCache.explain|explain(kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
     final suspend fun get(kotlin/String, kotlin/String = ..., kotlin.collections/List<kotlin/String> = ...): kotlin/String? // dev.kmemo/TenantedCache.get|get(kotlin.String;kotlin.String;kotlin.collections.List<kotlin.String>){}[0]
+    final suspend fun getOrCompute(kotlin/String, kotlin.collections/List<kotlin/String> = ..., kotlin.collections/Set<kotlin/String> = ..., kotlin/String = ..., kotlin.coroutines/SuspendFunction1<kotlin/String, dev.kmemo/ComputedAnswer>): dev.kmemo/ServedAnswer // dev.kmemo/TenantedCache.getOrCompute|getOrCompute(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.String;kotlin.coroutines.SuspendFunction1<kotlin.String,dev.kmemo.ComputedAnswer>){}[0]
     final suspend fun getOrPut(kotlin/String, kotlin.collections/List<kotlin/String>, kotlin.collections/Set<kotlin/String> = ..., kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.coroutines/SuspendFunction1<kotlin/String, kotlin/String>): kotlin/String // dev.kmemo/TenantedCache.getOrPut|getOrPut(kotlin.String;kotlin.collections.List<kotlin.String>;kotlin.collections.Set<kotlin.String>;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.coroutines.SuspendFunction1<kotlin.String,kotlin.String>){}[0]
     final suspend fun getOrPut(kotlin/String, kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.coroutines/SuspendFunction1<kotlin/String, kotlin/String>): kotlin/String // dev.kmemo/TenantedCache.getOrPut|getOrPut(kotlin.String;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.coroutines.SuspendFunction1<kotlin.String,kotlin.String>){}[0]
     final suspend fun getOrPutAll(kotlin.collections/List<kotlin/String>, kotlin/String = ..., kotlin.collections/Map<kotlin/String, kotlin/String> = ..., kotlin.coroutines/SuspendFunction1<kotlin/String, kotlin/String>): kotlin.collections/List<kotlin/String> // dev.kmemo/TenantedCache.getOrPutAll|getOrPutAll(kotlin.collections.List<kotlin.String>;kotlin.String;kotlin.collections.Map<kotlin.String,kotlin.String>;kotlin.coroutines.SuspendFunction1<kotlin.String,kotlin.String>){}[0]

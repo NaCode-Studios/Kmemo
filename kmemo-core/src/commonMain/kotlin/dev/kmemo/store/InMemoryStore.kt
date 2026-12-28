@@ -8,6 +8,7 @@ import dev.kmemo.EvictionCause
 import dev.kmemo.Quantization
 import dev.kmemo.ScoredEntry
 import dev.kmemo.Vectors
+import dev.kmemo.internal.ContextPartition
 import dev.kmemo.internal.LruMap
 import dev.kmemo.internal.VectorCode
 import dev.kmemo.internal.VectorCodes
@@ -233,6 +234,11 @@ public class InMemoryStore(
         doomed.size
     }
 
+    override suspend fun sizeByTag(tag: String): Int = mutex.withLock {
+        val now = clock.now()
+        entries.values.count { tag in it.tags && !isExpired(it, now) }
+    }
+
     override suspend fun clear(scope: String?) {
         mutex.withLock {
             if (scope == null) {
@@ -367,7 +373,7 @@ public class InMemoryStore(
     private fun emitEviction(entry: CacheEntry, cause: EvictionCause) {
         val target = listener ?: return
         try {
-            target.onEvent(CacheEvent.Eviction(entry.scope, entry.prompt, entry.id, cause))
+            target.onEvent(CacheEvent.Eviction(ContextPartition.scopeOf(entry.scope), entry.prompt, entry.id, cause))
         } catch (_: Exception) {
             // A listener's failure is its own; see CacheListener's contract.
         }

@@ -1,5 +1,8 @@
 public abstract class dev/kmemo/tck/CacheStoreContract {
 	public fun <init> ()V
+	public final fun a scope is compared whole and exactly ()V
+	public final fun a tag is compared whole and exactly ()V
+	public final fun an entry keeps every character of its text ()V
 	public final fun an entry keeps its tags through a round trip ()V
 	public final fun an entry past its ttl is never returned by search ()V
 	public final fun an entry past its ttl is not counted by size ()V
@@ -32,6 +35,7 @@ public abstract class dev/kmemo/tck/CacheStoreContract {
 	public final fun search round-trips the embedder that wrote the entry ()V
 	public final fun search similarities are non-increasing ()V
 	public final fun size counts one scope and the whole store ()V
+	public final fun sizeByTag counts the entries carrying the tag in every scope ()V
 	public final fun touch on a present entry is safe and keeps it findable ()V
 	public final fun touch on an absent id does nothing ()V
 	public final fun without a ttl an entry never expires ()V

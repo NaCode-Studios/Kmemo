@@ -716,19 +716,27 @@ whatever it retrieved, and the cache sits in front of generation at a threshold 
 | --- | --- | --- | --- | --- |
 | the question, no guards | 2,360 | 0 | 100% | 12 |
 | the question, guarded | 2,374 | 0 | 100% | 6 |
-| the question and the retrieved document | 2,380 | 0 | 100% | 2 |
+| the question and the document as one text | 1,044 | 13 | 99% | 380 |
+| the question, for the same document | 2,378 | 0 | 100% | 3 |
 
-Two findings, and the second is the more valuable one.
+Three findings, and the third is the one that decides how a pipeline should call the cache.
 
 **The saving on this workload is the whole generation step.** A second run of the same questions makes no
 model calls at all, which is the shape an evaluation suite, a regression run or any replayed traffic has.
 
 **The guards survive contact with retrieved context, and halve the wrong answers.** That was unknown, and
-the worry was specific: a threshold tuned on bare questions is wrong when the retrieved context is what
-makes two near-identical questions into different prompts. It turns out the guards help there rather than
-hurt. Folding the retrieved document into the key, which is what `context` is for, takes it to 2, and
-those last two are the residual nothing prompt-side can reach: questions that are word for word identical,
-asked of different paragraphs.
+the worry was specific: a threshold tuned on bare questions could be wrong once retrieval decides what a
+question is about.
+
+**The document has to match, and must not be compared.** Handing the cache the whole prompt, document
+included, serves 380 wrong answers. The document is most of that text, so any two questions about one
+paragraph score as the same prompt, and a guard that reads a question has nothing left to read. Passing the
+document as `context` instead asks for an answer given from that same document and compares only the
+question. That leaves 3. One of them is a miss by the embedder, which reads "When was the most recent Super
+Bowl hosted in the South Florida/Miami area?" and "What was the most recent Super Bowl hosted in the South
+Florida/Miami area?" as one question. The other two are questions the corpus asks twice under two labels: one
+is "2014" and "2014.", the other a shorter and a longer phrase for the same thing. Both answers served are
+right, and the count is strict.
 
 ```bash
 python tools/rag-corpus/fetch.py && ./gradlew :examples:test --tests '*RagPipelineTest*'

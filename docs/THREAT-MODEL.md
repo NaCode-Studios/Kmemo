@@ -20,7 +20,7 @@ not, and where the line is, so that somebody who has to make that judgement can 
 | **The response** | `CacheEntry.response`, in every store | Whatever the model returned, including anything the prompt caused it to reveal. |
 | **The embedding** | `CacheEntry.embedding`, in every store | A lossy representation of the prompt, and the only thing the store can search on. |
 | **Tags and metadata** | `CacheEntry.tags`, `CacheEntry.metadata` | Caller-supplied. Meant to be labels about a source of truth rather than about a request. |
-| **The scope key** | Every read and write | Model, temperature, system prompt, language. Reveals deployment shape rather than user data. |
+| **The scope key** | Every read and write | Who shares answers, such as a language or a product, followed by a digest of the `context` when there is one. Reveals deployment shape rather than user data. |
 | **The tenant id** | `TenantedCache`, in the key space | Identifies the customer a request belongs to. |
 | **The exact-match table** | Process memory, when the exact-match layer is on | Plaintext prompts and responses, unencrypted, by construction. |
 
@@ -75,9 +75,9 @@ cache is plaintext, and no seam in a library changes that.
 | `EntryCipher` + `EncryptedStore` | A, B | Encrypts prompt and response before they reach any store. The seam only: kmemo ships no cryptography, so the key, the algorithm and their lifecycle are yours. |
 | The randomized-encryption check | A, B | `EncryptedStore` verifies on its first write that encrypting the same plaintext twice differs, and refuses to run otherwise. Deterministic encryption leaks equality, and two rows with the same ciphertext are two people who asked the same question. |
 | `EntryCipher.identity` | operational | Names the key and algorithm in force, so a rotation is loud rather than silent. |
-| `forTenant` + `requireTenant` | C | Partitions the whole key space, including the exact-match fast path. `requireTenant` refuses a call that did not come through a view, so isolation does not depend on nobody forgetting a parameter. |
+| `forTenant` + `requireTenant` | C | Partitions the whole key space, including the exact-match fast path. `requireTenant` refuses a call that did not come through a view, so isolation does not depend on nobody forgetting a parameter. The store has to compare a scope whole and exactly, which `CacheStoreContract` checks. |
 | `CachePolicy` | A, B | Vetoes a write entirely, so a prompt that must never be persisted is not. Read the ordering caveat below. |
-| Scope keys | correctness | Keep one model's answer from serving another model's caller. Not a security control. |
+| `context` | correctness | Keeps one model's answer, or one conversation's, from serving another. Not a security control: use a tenant for that. |
 | `kmemo-slf4j` prompt redaction | A | Redacts prompts in logs by default, because logs are a store nobody thinks of as one. |
 
 ## Residual disclosure
@@ -119,6 +119,10 @@ it; nobody else does.
 
 They are part of the key, so the store sees them. They reveal how a deployment is shaped and which
 tenant a row belongs to, not what anybody asked.
+
+A `context` reaches the store as half of a SHA-256 digest, never as text. The digest says that two entries
+were given the same model, system prompt and history, and it lets somebody who already has a guess at all of
+them check it.
 
 ### The cache is a timing oracle
 

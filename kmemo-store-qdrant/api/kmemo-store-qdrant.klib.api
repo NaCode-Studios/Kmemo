@@ -15,6 +15,7 @@ final class dev.kmemo.store.qdrant/QdrantStore : dev.kmemo/CacheStore { // dev.k
     final suspend fun remove(kotlin/String): kotlin/Boolean // dev.kmemo.store.qdrant/QdrantStore.remove|remove(kotlin.String){}[0]
     final suspend fun search(kotlin/String, kotlin/FloatArray, kotlin/Int): kotlin.collections/List<dev.kmemo/ScoredEntry> // dev.kmemo.store.qdrant/QdrantStore.search|search(kotlin.String;kotlin.FloatArray;kotlin.Int){}[0]
     final suspend fun size(kotlin/String?): kotlin/Int // dev.kmemo.store.qdrant/QdrantStore.size|size(kotlin.String?){}[0]
+    final suspend fun sizeByTag(kotlin/String): kotlin/Int // dev.kmemo.store.qdrant/QdrantStore.sizeByTag|sizeByTag(kotlin.String){}[0]
 
     final object Companion { // dev.kmemo.store.qdrant/QdrantStore.Companion|null[0]
         final const val DEFAULT_COLLECTION // dev.kmemo.store.qdrant/QdrantStore.Companion.DEFAULT_COLLECTION|{}DEFAULT_COLLECTION[0]
