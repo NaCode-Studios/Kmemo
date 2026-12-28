@@ -40,7 +40,7 @@ import kotlin.time.Duration.Companion.minutes
  * paragraph that was retrieved. The cache sits in front of generation, which is where a cache can act
  * and where the retrieved context makes two near-identical questions into genuinely different prompts.
  *
- * ### The three configurations, and why all three are here
+ * ### The configurations, and why each is here
  *
  * **Keyed on the question with no guards** is the threshold-only cache every "add a semantic cache"
  * tutorial builds, and it is the baseline the wrong answers are counted against.
@@ -49,10 +49,13 @@ import kotlin.time.Duration.Companion.minutes
  * else. Whether the guards survive contact with retrieved context was unknown and unknowable from
  * anything published here, and the difference between this row and the one above it is the answer.
  *
- * **Keyed on the question with the retrieved document folded in**, which is what `context` on
- * `getOrPut` is for, is the configuration that is correct on this workload. What is left after it is
- * the residual nothing prompt-side can reach: questions that are genuinely identical, asked of
- * different paragraphs.
+ * **Keyed on the question and the document as one text** is what comes of handing the whole prompt to a
+ * cache. The document is most of that text, so two questions about one paragraph read as the same
+ * prompt, and no guard on a question can see past it.
+ *
+ * **Keyed on the question, among answers from the same document**, which is what `context` on
+ * `getOrPut` is for, is the configuration that is correct on this workload. The document has to be the
+ * same one; only the question is compared by meaning.
  */
 class RagPipelineTest {
 
@@ -62,14 +65,10 @@ class RagPipelineTest {
         val corpus = corpus()
             ?: return@runTest PublishedFigures.skipped("rag.pipeline", "tools/rag-corpus/fetch.py has not run")
         val retrieved = retrieve(corpus)
-        val rows = listOf(
-            "the question, no guards" to run(corpus, retrieved, foldContextIntoKey = false, guarded = false),
-            "the question, guarded" to run(corpus, retrieved, foldContextIntoKey = false, guarded = true),
-            "the question and the retrieved document" to
-                run(corpus, retrieved, foldContextIntoKey = true, guarded = true),
-        ).map { (label, result) ->
+        val rows = Key.entries.map { key ->
+            val result = run(corpus, retrieved, key)
             String.format(
-                Locale.ROOT, "| %s | %,d | %,d | %.0f%% | %d |", label, result.coldCalls, result.warmCalls,
+                Locale.ROOT, "| %s | %,d | %,d | %.0f%% | %d |", key.label, result.coldCalls, result.warmCalls,
                 100.0 * (result.coldCalls - result.warmCalls) / result.coldCalls, result.falseHits,
             )
         }
@@ -85,23 +84,18 @@ class RagPipelineTest {
         val corpus = corpus() ?: return@runTest
         val retrieved = retrieve(corpus)
 
-        val configurations = listOf(
-            "question, no guards" to run(corpus, retrieved, foldContextIntoKey = false, guarded = false),
-            "question, guarded" to run(corpus, retrieved, foldContextIntoKey = false, guarded = true),
-            "question + context" to run(corpus, retrieved, foldContextIntoKey = true, guarded = true),
-        )
-
         println()
         println("RAG over SQuAD v1.1 dev: ${corpus.documents.size} paragraphs, ${corpus.questions.size} questions.")
         println("Retrieval is nearest-paragraph; generation returns the labelled answer for what it retrieved.")
         println()
-        println("  keyed on            model calls cold  model calls warm  removed  wrong answers served")
-        for ((label, result) in configurations) {
+        println("  keyed on                                      calls cold  calls warm  removed  wrong answers")
+        for (key in Key.entries) {
+            val result = run(corpus, retrieved, key)
             println(
                 String.format(
                     Locale.ROOT,
-                    "  %-19s %16d %17d %7.0f%% %22d",
-                    label,
+                    "  %-45s %10d %11d %7.0f%% %14d",
+                    key.label,
                     result.coldCalls,
                     result.warmCalls,
                     100.0 * (result.coldCalls - result.warmCalls) / result.coldCalls,
@@ -122,17 +116,18 @@ class RagPipelineTest {
      *
      * A threshold-only cache must serve wrong answers on this corpus or the pipeline is measuring
      * nothing. The guards must not make it worse, which is the claim of this whole library on the
-     * workload it is most often put in front of. And folding the retrieved document into the key must
-     * not make it worse than leaving it out.
+     * workload it is most often put in front of. And asking for the same retrieved document must not make
+     * it worse than leaving it out.
      */
     @Test
     fun `the guards survive contact with retrieved context`() = runTest(timeout = TIMEOUT) {
         val corpus = corpus() ?: return@runTest
         val retrieved = retrieve(corpus)
 
-        val unguarded = run(corpus, retrieved, foldContextIntoKey = false, guarded = false)
-        val guarded = run(corpus, retrieved, foldContextIntoKey = false, guarded = true)
-        val contextual = run(corpus, retrieved, foldContextIntoKey = true, guarded = true)
+        val unguarded = run(corpus, retrieved, Key.QUESTION_NO_GUARDS)
+        val guarded = run(corpus, retrieved, Key.QUESTION)
+        val oneText = run(corpus, retrieved, Key.ONE_TEXT)
+        val contextual = run(corpus, retrieved, Key.SAME_DOCUMENT)
 
         assertTrue(
             unguarded.falseHits > 0,
@@ -149,13 +144,26 @@ class RagPipelineTest {
         )
         assertTrue(
             contextual.falseHits <= guarded.falseHits,
-            "folding the retrieved document into the key left ${contextual.falseHits} wrong answers " +
+            "asking for the same retrieved document left ${contextual.falseHits} wrong answers " +
                 "against ${guarded.falseHits} without it",
+        )
+        assertTrue(
+            guarded.falseHits < oneText.falseHits,
+            "comparing the document along with the question served ${oneText.falseHits} wrong answers " +
+                "against ${guarded.falseHits} for the question alone. If it no longer hurts, the advice to " +
+                "keep a document out of the compared text has lost its reason.",
         )
         assertTrue(
             contextual.warmCalls < contextual.coldCalls,
             "the warm run removed no model calls, so the cache did nothing at all",
         )
+    }
+
+    private enum class Key(val label: String) {
+        QUESTION_NO_GUARDS("the question, no guards"),
+        QUESTION("the question, guarded"),
+        ONE_TEXT("the question and the document as one text"),
+        SAME_DOCUMENT("the question, for the same document"),
     }
 
     private data class Result(val coldCalls: Int, val warmCalls: Int, val falseHits: Int)
@@ -187,8 +195,7 @@ class RagPipelineTest {
     private suspend fun run(
         corpus: Corpus,
         retrieved: Map<String, String>,
-        foldContextIntoKey: Boolean,
-        guarded: Boolean,
+        key: Key,
     ): Result {
         val embedder = bagOfWords
         val cache = SemanticCache(
@@ -198,8 +205,9 @@ class RagPipelineTest {
             // deliberately tight, and a tight threshold would hide the failure this is looking for by
             // refusing every near-identical question before a guard ever saw it.
             threshold = 0.90,
-            guards = if (guarded) MatchGuards.standard() else MatchGuards.none(),
+            guards = if (key == Key.QUESTION_NO_GUARDS) MatchGuards.none() else MatchGuards.standard(),
         )
+        val texts = corpus.documents.associate { it.id to it.text }
         var calls = 0
         var coldCalls = 0
         var falseHits = 0
@@ -208,8 +216,10 @@ class RagPipelineTest {
             if (pass == 1) coldCalls = calls
             for (question in corpus.questions) {
                 val document = retrieved.getValue(question.question)
-                val context = if (foldContextIntoKey) listOf(document) else emptyList()
-                val answer = cache.getOrPut(question.question, context) {
+                val text = texts.getValue(document)
+                val prompt = if (key == Key.ONE_TEXT) "$text\n${question.question}" else question.question
+                val context = if (key == Key.SAME_DOCUMENT) listOf(text) else emptyList()
+                val answer = cache.getOrPut(prompt, context) {
                     calls++
                     // The generation step: the labelled answer for the paragraph that was retrieved.
                     // Deterministic on purpose, so every number here is about the cache.

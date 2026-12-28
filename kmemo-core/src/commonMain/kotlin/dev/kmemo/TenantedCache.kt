@@ -75,6 +75,15 @@ public class TenantedCache internal constructor(
         compute: suspend (String) -> String,
     ): String = cache.getOrPut(prompt, context, tags, partitioned(scope), metadata, compute)
 
+    /** @see SemanticCache.getOrCompute */
+    public suspend fun getOrCompute(
+        prompt: String,
+        context: List<String> = emptyList(),
+        tags: Set<String> = emptySet(),
+        scope: String = SemanticCache.DEFAULT_SCOPE,
+        compute: suspend (String) -> ComputedAnswer,
+    ): ServedAnswer = cache.getOrCompute(prompt, context, tags, partitioned(scope), compute)
+
     /** @see SemanticCache.getOrPut */
     public suspend fun <T> getOrPut(
         prompt: String,

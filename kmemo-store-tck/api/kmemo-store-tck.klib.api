@@ -97,6 +97,9 @@ abstract class dev.kmemo.tck/CacheStoreContract { // dev.kmemo.tck/CacheStoreCon
     final fun size counts one scope and the whole store() // dev.kmemo.tck/CacheStoreContract.size counts one scope and the whole store|size counts one scope and the whole store(){}[0]
 
     // Targets: [native]
+    final fun sizeByTag counts the entries carrying the tag in every scope() // dev.kmemo.tck/CacheStoreContract.sizeByTag counts the entries carrying the tag in every scope|sizeByTag counts the entries carrying the tag in every scope(){}[0]
+
+    // Targets: [native]
     final fun touch on a present entry is safe and keeps it findable() // dev.kmemo.tck/CacheStoreContract.touch on a present entry is safe and keeps it findable|touch on a present entry is safe and keeps it findable(){}[0]
 
     // Targets: [native]
@@ -182,6 +185,9 @@ abstract class dev.kmemo.tck/CacheStoreContract { // dev.kmemo.tck/CacheStoreCon
 
     // Targets: [js, wasmJs]
     final fun size counts one scope and the whole store(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.size counts one scope and the whole store|size counts one scope and the whole store(){}[0]
+
+    // Targets: [js, wasmJs]
+    final fun sizeByTag counts the entries carrying the tag in every scope(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.sizeByTag counts the entries carrying the tag in every scope|sizeByTag counts the entries carrying the tag in every scope(){}[0]
 
     // Targets: [js, wasmJs]
     final fun touch on a present entry is safe and keeps it findable(): kotlinx.coroutines.test.internal/JsPromiseInterfaceForTesting // dev.kmemo.tck/CacheStoreContract.touch on a present entry is safe and keeps it findable|touch on a present entry is safe and keeps it findable(){}[0]

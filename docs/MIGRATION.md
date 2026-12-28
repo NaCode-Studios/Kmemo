@@ -3,6 +3,42 @@
 One section per hop, newest first. Nothing here is a break you can hit by upgrading alone: every item
 says who it affects, and most readers affected by none of them change a version number and stop.
 
+# Migrating from 2.4 to 2.5
+
+Change the version and stop, unless you use the Spring AI advisor, the LangChain4j wrapper, a `context` or a
+store of your own. The first three start cold once: entries are filed differently, and the old ones are not
+read again.
+
+## `context` is compared exactly
+
+`lookup`, `get`, `explain` and `getOrPut` used to embed the context together with the prompt. The longer it
+was, the more any two questions under it looked alike, until one was served the other's answer. The prompt is
+now compared by meaning and the context has to be identical.
+
+If yours holds something that changes on every call, such as the time, nothing under it will be served any
+more. Leave that part out.
+
+`clear`, `size` and `invalidateByTag` on a scope cover every context in it. They find them by tag, so they
+need a store that indexes tags, and every store in this project does.
+
+## `KmemoAdvisor` and `CachingChatModel` compare the question alone
+
+The model, its options, the system prompt, the earlier messages, the tools, the output format and the images
+now have to be identical, and both adapters collect them for you. If you put the model or the system prompt in
+`scope` to keep answers apart, you can take it out. It does no harm where it is.
+
+Expect fewer answers to be kept. One cut off at the token limit, stopped by a filter or asking for a tool
+is returned and not cached. A request that ends with a tool result goes straight to the model.
+
+To leave something out of the comparison, pass a `RequestContext` and start from `contextOf(request)`.
+
+Entries written by an earlier version stay in the scope until they expire. `clear` removes them sooner.
+
+## If you wrote a `CacheStore`
+
+Implement `sizeByTag`, which counts the entries carrying a tag. The default throws, which `size(scope)` passes
+on when the scope has a `context` in it. The store conformance suite tests it.
+
 # Migrating from 2.3 to 2.4
 
 Change the version, recompile, and stop, unless one of the headings below is about something you use.
@@ -173,7 +209,7 @@ entry, once, and it is the right answer when the answers are still good and only
 cache.warm(existing.map { WarmEntry(prompt = it.prompt, response = it.response, scope = it.scope) })
 ```
 
-**A separate scope.** Put the model in the scope string, `"gpt-4o|embed=3-small|v3"`, and a new model
+**A separate scope.** Put the embedding model in the scope string, `"support|embed=3-small"`, and a new model
 is a new partition that fills on its own while the old one ages out untouched. Nothing is re-embedded
 and nothing is refused, because the two never meet. This is the cheaper answer and the one to reach for
 when the responses would have to be recomputed anyway.

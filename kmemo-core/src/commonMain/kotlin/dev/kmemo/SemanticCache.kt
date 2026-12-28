@@ -6,6 +6,7 @@ import dev.kmemo.guard.GuardVerdict
 import dev.kmemo.guard.MatchGuard
 import dev.kmemo.guard.MatchGuards
 import dev.kmemo.internal.CandidateOrder
+import dev.kmemo.internal.ContextPartition
 import dev.kmemo.internal.CountMinSketch
 import dev.kmemo.internal.ExactCache
 import dev.kmemo.internal.Format
@@ -29,6 +30,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicLong
 import kotlin.time.Clock
 import kotlin.coroutines.cancellation.CancellationException
@@ -66,16 +68,18 @@ import kotlin.time.TimeSource
  * can be sent to an optional [Verifier] for a final check. The costs are asymmetric and the defaults
  * follow that: a wrong rejection costs one API call, a wrong acceptance costs a wrong answer.
  *
- * ### Scopes
+ * ### Context and scopes
  *
- * Every entry belongs to a `scope`, and lookups only see their own. Anything that changes what a
- * correct answer looks like — model, temperature, system prompt, tenant, user's language — belongs
- * in the scope string, otherwise the cache will happily serve one model's answer to another's
- * caller:
+ * The prompt is compared by meaning. Everything else a correct answer depends on (the model, the
+ * temperature, the system prompt, the earlier turns, a retrieved document) goes in `context` and has to
+ * be identical, otherwise the cache will happily serve one model's answer to another's caller:
  *
  * ```kotlin
- * cache.getOrPut(prompt, scope = "gpt-4o|t=0.0|v3") { llm.complete(it) }
+ * cache.getOrPut(question, context = listOf(model, systemPrompt) + earlierTurns) { llm.complete(it) }
  * ```
+ *
+ * Every entry also belongs to a `scope`, which says who shares answers, and lookups only see their own.
+ * Thresholds, prices, [clear] and [size] go by scope and cover every context in it.
  *
  * Instances are safe to share across coroutines, as long as the [Embedder] and [CacheStore] are.
  *
@@ -266,6 +270,9 @@ public class SemanticCache(
 
     private val inFlight = KeyedMutex()
 
+    // Whether this cache ever keyed anything on a context. Read by [inContexts] and nothing else.
+    private val contextKeyed = AtomicBoolean(false)
+
     // In-flight streaming misses, one entry per (scope, prompt) somebody is currently streaming.
     private val streams = StreamCoalescer()
 
@@ -379,7 +386,7 @@ public class SemanticCache(
      */
     private fun recordSaving(scope: String, metadata: Map<String, String>, counted: Boolean): Double {
         if (!counted) return 0.0
-        return savingsByScope[scope]?.record(metadata) ?: 0.0
+        return savingsByScope[ContextPartition.scopeOf(scope)]?.record(metadata) ?: 0.0
     }
 
     /**
@@ -394,18 +401,14 @@ public class SemanticCache(
         scope: String = DEFAULT_SCOPE,
         context: List<String> = emptyList(),
     ): CacheLookup {
-        val key = keyed(prompt, context)
-        val recalled = exactHit(key, scope, counted = true)
-        if (recalled != null && recalled.fresh) {
-            val entry = recalled.entry
-            val age = (clock.now() - entry.createdAt)
-            return CacheLookup.Hit(entry.response, entry.prompt, 1.0, entry.id, age, entry.metadata)
-        }
+        val partition = partitionOf(scope, context)
+        val recalled = exactHit(prompt, partition, counted = true)
+        if (recalled != null && recalled.fresh) return recalled.entry.exactly()
         val embedStart = if (observed) TimeSource.Monotonic.markNow() else null
-        val embedding = recalled?.embedding ?: embed(key, scope)
+        val embedding = recalled?.embedding ?: embed(prompt, partition)
         val embedNanos = embedStart?.elapsedNow()?.inWholeNanoseconds ?: 0L
         // Already counted by the exact layer when it recalled a stale entry, so do not count twice.
-        return lookup(key, scope, embedding, counted = recalled == null, embedNanos = embedNanos)
+        return lookup(prompt, partition, embedding, counted = recalled == null, embedNanos = embedNanos)
     }
 
     /** Returns the cached response for [prompt], or `null`. The short form of [lookup]. */
@@ -429,8 +432,8 @@ public class SemanticCache(
      * the threshold or a guard stood in the way, and [CandidateTrace.guardVerdicts] says which guard
      * and why — across every candidate, so a usable second-nearest entry is visible too.
      *
-     * @param context the earlier turns, exactly as they were passed to [lookup]. A prompt explained
-     *   without them is a different question.
+     * @param context whatever was passed to [lookup], exactly. A prompt explained without it is a
+     *   different question.
      */
     public suspend fun explain(
         prompt: String,
@@ -438,11 +441,11 @@ public class SemanticCache(
         context: List<String> = emptyList(),
     ): CacheExplanation {
         requireTenanted(scope)
-        val key = keyed(prompt, context)
+        val partition = partitionOf(scope, context)
         val threshold = thresholdFor(scope)
-        val embedding = embed(key, scope)
-        val traces = store.search(scope, embedding, candidates).map { scored ->
-            val verdicts = guardChain.verdicts(key, scored.entry)
+        val embedding = embed(prompt, partition)
+        val traces = store.search(partition, embedding, candidates).map { scored ->
+            val verdicts = guardChain.verdicts(prompt, scored.entry)
             CandidateTrace(
                 prompt = scored.entry.prompt,
                 similarity = scored.similarity,
@@ -488,11 +491,9 @@ public class SemanticCache(
      * val answer = cache.getOrPut(prompt) { llm.complete(it) }
      * ```
      *
-     * Pass [context] for a turn in a conversation. Without it the cache keys on the last turn alone, so
-     * "what about the second one?" can be served an answer computed after a completely different
-     * exchange — the context is not weighed, it is *ignored*. With it, the prior turns are folded into
-     * what gets embedded and keyed, so a different conversation is a different question. [compute]
-     * still receives the bare [prompt]: the context is the cache's business, not the model's.
+     * This one compares the prompt and nothing else. When the answer depends on more than the prompt, on
+     * the model, the system prompt, the turns before it or a retrieved document, use the overload that
+     * takes a `context`.
      *
      * Concurrent callers asking the same thing are **coalesced**: the first one computes, the rest
      * wait and are served its answer. Without that, a cold cache under load is worse than no cache
@@ -508,11 +509,27 @@ public class SemanticCache(
     ): String = getOrPut(prompt, emptyList(), emptySet(), scope, metadata, compute)
 
     /**
-     * The conversation-aware [getOrPut]: keys the turn on [context] as well as [prompt].
+     * A [getOrPut] for an answer that depends on more than [prompt].
+     *
+     * ```kotlin
+     * cache.getOrPut(question, context = listOf(model, systemPrompt) + earlierTurns) { llm.complete(it) }
+     * ```
+     *
+     * [context] is everything else the answer depends on. It is compared **exactly**, part by part and in
+     * order, while [prompt] is compared by meaning: "what about the second one?" after a list of planets
+     * is another question than the same words after a list of colours, and one answered by another model
+     * is another answer. [compute] still receives the bare [prompt], because the context is the cache's
+     * business and the caller already has it.
+     *
+     * Leave out what changes on every call without changing the answer, a clock in a system prompt being
+     * the usual one. With it in, no two calls ever share a context and nothing is ever served.
+     *
+     * [scope] says who shares answers, and [clear], [size] and [invalidateByTag] on a scope cover every
+     * context in it.
      *
      * A separate overload rather than a parameter on the one above, because inserting anything ahead of
      * a trailing lambda rebinds it for every caller who passes `scope` or `metadata` positionally. That
-     * is a source break, and `1.x` does not take those.
+     * is a source break, and a minor version does not take those.
      */
     public suspend fun getOrPut(
         prompt: String,
@@ -522,17 +539,52 @@ public class SemanticCache(
         metadata: Map<String, String> = emptyMap(),
         compute: suspend (String) -> String,
     ): String {
-        val key = keyed(prompt, context)
-        if (shadowThresholds.isNotEmpty()) {
-            return shadowCompute(key, scope, metadata, tags) { compute(prompt) }
-        }
+        val served = getOrCompute(prompt, context, tags, scope) { ComputedAnswer(compute(it), metadata) }
+        return served.response
+    }
 
-        val recalled = exactHit(key, scope, counted = true)
-        if (recalled != null && recalled.fresh) return recalled.entry.response
+    /**
+     * A [getOrPut] whose [compute] can say what the call cost and whether its answer is one to keep, and
+     * whose result says whether it came from the cache.
+     *
+     * ```kotlin
+     * val served = cache.getOrCompute(question, context = listOf(model, systemPrompt)) {
+     *     val reply = llm.complete(it)
+     *     ComputedAnswer(
+     *         response = reply.text,
+     *         metadata = mapOf("inputTokens" to "${reply.inputTokens}", "outputTokens" to "${reply.outputTokens}"),
+     *         cacheable = reply.finishReason == "stop",
+     *     )
+     * }
+     * if (served.hit != null) log.info("reused an answer from ${served.hit.age} ago")
+     * ```
+     *
+     * This is the one to build an integration on. Everything [getOrPut] promises holds here too: the
+     * prompt is embedded once, [embedFailurePolicy] applies, and concurrent callers asking the same thing
+     * wait for one answer. They stop waiting for each other as soon as one of those answers turns out not
+     * to be cacheable, because a queue is only worth standing in when there is something at the end of it.
+     *
+     * @param context everything the answer depends on besides [prompt], compared exactly. See [getOrPut].
+     */
+    public suspend fun getOrCompute(
+        prompt: String,
+        context: List<String> = emptyList(),
+        tags: Set<String> = emptySet(),
+        scope: String = DEFAULT_SCOPE,
+        compute: suspend (String) -> ComputedAnswer,
+    ): ServedAnswer {
+        val partition = partitionOf(scope, context)
+        if (shadowThresholds.isNotEmpty()) return shadowCompute(prompt, partition, tags, compute).served()
+
+        val recalled = exactHit(prompt, partition, counted = true)
+        if (recalled != null && recalled.fresh) {
+            val hit = recalled.entry.exactly()
+            return ServedAnswer(hit.response, hit)
+        }
 
         val embedStart = if (observed) TimeSource.Monotonic.markNow() else null
         val embedding = try {
-            recalled?.embedding ?: embed(key, scope)
+            recalled?.embedding ?: embed(prompt, partition)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -541,32 +593,41 @@ public class SemanticCache(
             // than with no cache. The answer cannot be written back — there is no embedding to key it —
             // so nothing is cached until the embedder recovers.
             if (embedFailurePolicy == EmbedFailurePolicy.FALL_BACK_TO_COMPUTE) {
-                degraded(scope, listOf(key), DegradedOperation.GET_OR_PUT, e)
-                return compute(prompt)
+                degraded(partition, listOf(prompt), DegradedOperation.GET_OR_PUT, e)
+                return compute(prompt).served()
             }
             throw e
         }
         val embedNanos = embedStart?.elapsedNow()?.inWholeNanoseconds ?: 0L
-        val result = lookup(key, scope, embedding, embedNanos = embedNanos)
-        if (result is CacheLookup.Hit) return result.response
+        val result = lookup(prompt, partition, embedding, embedNanos = embedNanos)
+        if (result is CacheLookup.Hit) return ServedAnswer(result.response, result)
         if (!coalesceConcurrentMisses) {
-            return computeAndPut(key, scope, metadata, embedding, tags) { compute(prompt) }
+            return computeAndPut(prompt, partition, embedding, tags, compute).served()
         }
 
-        return inFlight.withKeyLock("$scope\u0000$key") {
+        var kept = true
+        return inFlight.withKeyLock("$partition\u0000$prompt", worthWaitingFor = { kept }) {
             // Whoever held the lock before us may have just answered this exact question. Looking
             // again costs a store read; not looking costs a model call.
             // Not counted: this is the same caller's single lookup, resumed. Counting it again
             // reported more misses than there were calls and halved the hit rate of the very
             // workload coalescing exists to improve.
-            val second = lookup(key, scope, embedding, counted = false)
+            val second = lookup(prompt, partition, embedding, counted = false)
             if (second is CacheLookup.Hit) {
-                second.response
+                ServedAnswer(second.response, second)
             } else {
-                computeAndPut(key, scope, metadata, embedding, tags) { compute(prompt) }
+                val computed = computeAndPut(prompt, partition, embedding, tags, compute)
+                kept = computed.cacheable
+                computed.served()
             }
         }
     }
+
+    private fun ComputedAnswer.served() = ServedAnswer(response, hit = null)
+
+    /** The hit a byte-for-byte repeat is: nothing was compared, so there is nothing below 1.0 to report. */
+    private fun CacheEntry.exactly() =
+        CacheLookup.Hit(response, prompt, 1.0, id, clock.now() - createdAt, metadata)
 
     /**
      * The batch form of [getOrPut]: looks up many prompts at once, embedding them in a **single**
@@ -614,7 +675,7 @@ public class SemanticCache(
             responses += if (result is CacheLookup.Hit) {
                 result.response
             } else {
-                computeAndPut(prompt, scope, metadata, embedding, compute = compute)
+                computeAndPut(prompt, scope, embedding, emptySet()) { ComputedAnswer(compute(it), metadata) }.response
             }
         }
         return responses
@@ -863,28 +924,26 @@ public class SemanticCache(
     private suspend fun shadowCompute(
         prompt: String,
         scope: String,
-        metadata: Map<String, String>,
-        tags: Set<String> = emptySet(),
-        compute: suspend (String) -> String,
-    ): String {
+        tags: Set<String>,
+        compute: suspend (String) -> ComputedAnswer,
+    ): ComputedAnswer {
         val embedding = embed(prompt, scope)
         if (observed) emit(CacheEvent.Shadow(shadow(prompt, scope, embedding)))
-        val response = compute(prompt)
-        enqueueOrPut(buildEntry(prompt, response, scope, metadata, embedding, tags))
-        return response
+        return computeAndPut(prompt, scope, embedding, tags, compute)
     }
 
     private suspend fun computeAndPut(
         prompt: String,
         scope: String,
-        metadata: Map<String, String>,
         embedding: FloatArray,
-        tags: Set<String> = emptySet(),
-        compute: suspend (String) -> String,
-    ): String {
-        val response = compute(prompt)
-        enqueueOrPut(buildEntry(prompt, response, scope, metadata, embedding, tags))
-        return response
+        tags: Set<String>,
+        compute: suspend (String) -> ComputedAnswer,
+    ): ComputedAnswer {
+        val answer = compute(prompt)
+        if (answer.cacheable) {
+            enqueueOrPut(buildEntry(prompt, answer.response, scope, answer.metadata, embedding, tags))
+        }
+        return answer
     }
 
     /**
@@ -912,19 +971,51 @@ public class SemanticCache(
      * @throws UnsupportedOperationException if the configured [CacheStore] does not index tags.
      */
     public suspend fun invalidateByTag(tag: String, scope: String? = null): Int {
-        val removed = store.invalidateByTag(tag, scope)
+        var removed = store.invalidateByTag(tag, scope)
+        if (scope != null) {
+            removed += inContexts { store.invalidateByTag(ContextPartition.tagOf(scope, tag)) }
+        }
         if (removed > 0) exactCache?.clear(scope)
         return removed
     }
 
-    /** Removes every entry in [scope], or the whole cache when [scope] is `null`. */
+    /**
+     * Removes every entry in [scope], whatever context it was keyed on, or the whole cache when [scope]
+     * is `null`.
+     *
+     * @throws UnsupportedOperationException if entries were keyed on a context and the configured
+     *   [CacheStore] does not index tags, which is how they are found. Leaving them behind without a word
+     *   would serve answers the caller believes are gone.
+     */
     public suspend fun clear(scope: String? = null) {
         exactCache?.clear(scope)
         store.clear(scope)
+        if (scope != null) inContexts { store.invalidateByTag(ContextPartition.tagOf(scope)) }
     }
 
-    /** Number of cached entries in [scope], or in the whole cache when [scope] is `null`. */
-    public suspend fun size(scope: String? = null): Int = store.size(scope)
+    /**
+     * Number of cached entries in [scope], whatever context they were keyed on, or in the whole cache
+     * when [scope] is `null`.
+     *
+     * @throws UnsupportedOperationException on the same condition as [clear].
+     */
+    public suspend fun size(scope: String? = null): Int {
+        val own = store.size(scope)
+        return if (scope == null) own else own + inContexts { store.sizeByTag(ContextPartition.tagOf(scope)) }
+    }
+
+    /**
+     * Runs [block] over the partitions contexts opened, on a store that may not be able to.
+     *
+     * A store that cannot find a tag is only a problem once something is filed under one, and refusing to
+     * clear a scope for a cache that never uses a context would break every such store for nothing.
+     */
+    private inline fun inContexts(block: () -> Int): Int = try {
+        block()
+    } catch (e: UnsupportedOperationException) {
+        if (contextKeyed.load()) throw e
+        0
+    }
 
     /**
      * A view of this cache bound to [tenant], through which nothing can reach another tenant's entries.
@@ -1025,8 +1116,9 @@ public class SemanticCache(
         if (observed) {
             emit(
                 CacheEvent.Hit(
-                    scope, prompt, recalled.entry.prompt, 1.0, recalled.entry.id, EventTimings.NONE,
-                    saved, prices[scope]?.currency,
+                    ContextPartition.scopeOf(scope), prompt, recalled.entry.prompt, 1.0, recalled.entry.id,
+                    EventTimings.NONE,
+                    saved, prices[ContextPartition.scopeOf(scope)]?.currency,
                 ),
             )
         }
@@ -1039,25 +1131,20 @@ public class SemanticCache(
 
 
     private suspend fun shadow(prompt: String, scope: String, embedding: FloatArray): ShadowReport =
-        shadowRun.report(prompt, scope, store.search(scope, embedding, candidates))
+        shadowRun.report(prompt, ContextPartition.scopeOf(scope), store.search(scope, embedding, candidates))
 
 
     /**
-     * The text the cache actually keys and embeds for a turn in a conversation.
+     * Where the entries for [scope] and [context] live: the scope itself, or a partition of it.
      *
-     * With no [context] this is the prompt itself, so every existing caller is unaffected. With one, the
-     * prior turns are folded in, which is what stops "what about the second one?" being answered from a
-     * completely different exchange that happened to phrase its last turn the same way. Context is part
-     * of the question, and a cache that keys only the last turn is silently answering a question nobody
-     * asked.
-     *
-     * Folded into the *embedded text* rather than into the scope on purpose: two conversations that
-     * differ only in phrasing should still be able to match, and the guards still read the whole thing.
-     * Partitioning by scope would make only byte-identical histories comparable and throw the hit rate
-     * away.
+     * The context decides by being equal and never by being close, because it is most of the text. Embedded
+     * along with the prompt, a system prompt of ninety words puts two unrelated questions at 0.97: what
+     * differs is the short part, and a vector describes the long one.
      */
-    private fun keyed(prompt: String, context: List<String>): String =
-        if (context.isEmpty()) prompt else context.joinToString("\n") + "\n" + prompt
+    private fun partitionOf(scope: String, context: List<String>): String {
+        if (context.isNotEmpty()) contextKeyed.store(true)
+        return ContextPartition.of(scope, context)
+    }
 
     /**
      * The threshold in force for [scope]: what the traffic has justified, else the per-scope override,
@@ -1068,8 +1155,10 @@ public class SemanticCache(
      * is what replaces it. It cannot leave the floor and ceiling the caller set on
      * [AdaptiveThresholds].
      */
-    private fun thresholdFor(scope: String): Double =
-        adaptiveThresholds?.recommendationFor(scope) ?: thresholds[scope] ?: threshold
+    private fun thresholdFor(partition: String): Double {
+        val scope = ContextPartition.scopeOf(partition)
+        return adaptiveThresholds?.recommendationFor(scope) ?: thresholds[scope] ?: threshold
+    }
 
     /**
      * Records that the embedder failed and the cache stepped aside.
@@ -1085,7 +1174,8 @@ public class SemanticCache(
         cause: Exception,
     ) {
         degradedCount.addAndFetch(1)
-        if (observed) emit(CacheEvent.Degraded(scope, prompts, operation, embedFailurePolicy, cause))
+        if (!observed) return
+        emit(CacheEvent.Degraded(ContextPartition.scopeOf(scope), prompts, operation, embedFailurePolicy, cause))
     }
 
     /**
@@ -1168,7 +1258,8 @@ public class SemanticCache(
                     if (observed) {
                         emit(
                             CacheEvent.EmbedderMismatch(
-                                scope, prompt, embedderIdentity, scored.entry.embedder, scored.entry.id,
+                                ContextPartition.scopeOf(scope), prompt, embedderIdentity,
+                                scored.entry.embedder, scored.entry.id,
                             ),
                         )
                     }
@@ -1259,9 +1350,9 @@ public class SemanticCache(
         if (!observed || !counted) return
         emit(
             CacheEvent.Hit(
-                scope, prompt, hit.matchedPrompt, hit.similarity, hit.entryId,
+                ContextPartition.scopeOf(scope), prompt, hit.matchedPrompt, hit.similarity, hit.entryId,
                 EventTimings(embedNanos, searchNanos, verifierNanos),
-                saved, prices[scope]?.currency,
+                saved, prices[ContextPartition.scopeOf(scope)]?.currency,
             ),
         )
     }
@@ -1279,7 +1370,7 @@ public class SemanticCache(
         if (!observed || !counted) return
         emit(
             CacheEvent.Miss(
-                scope, prompt, miss.reason, miss.bestSimilarity, miss.detail, guardName,
+                ContextPartition.scopeOf(scope), prompt, miss.reason, miss.bestSimilarity, miss.detail, guardName,
                 EventTimings(embedNanos, searchNanos, verifierNanos),
             ),
         )
@@ -1426,10 +1517,16 @@ public class SemanticCache(
         embedding = embedding,
         createdAt = clock.now(),
         metadata = metadata,
-        tags = tags,
+        tags = if (ContextPartition.isPartition(scope)) tags + partitionTags(scope, tags) else tags,
         embedder = embedderIdentity,
         chunkLengths = chunkLengths,
     )
+
+    /** What lets [clear], [size] and [invalidateByTag] on a scope find an entry in a partition of it. */
+    private fun partitionTags(partition: String, tags: Set<String>): Set<String> {
+        val scope = ContextPartition.scopeOf(partition)
+        return tags.mapTo(mutableSetOf(ContextPartition.tagOf(scope))) { ContextPartition.tagOf(scope, it) }
+    }
 
     /**
      * The actual store write shared by every write path: put, getOrPut, warm, and the write-behind
@@ -1441,10 +1538,11 @@ public class SemanticCache(
      */
     private suspend fun putEntry(entry: CacheEntry) {
         requireTenanted(entry.scope)
-        val verdict = cachePolicy?.evaluate(entry.prompt, entry.response, entry.scope)
+        val scope = ContextPartition.scopeOf(entry.scope)
+        val verdict = cachePolicy?.evaluate(entry.prompt, entry.response, scope)
         if (verdict is PolicyVerdict.Veto) {
             writeVetoCount.addAndFetch(1)
-            if (observed) emit(CacheEvent.WriteVetoed(entry.scope, entry.prompt, verdict.reason))
+            if (observed) emit(CacheEvent.WriteVetoed(scope, entry.prompt, verdict.reason))
             return
         }
         val replaced = nearDuplicateOf(entry)
@@ -1452,7 +1550,7 @@ public class SemanticCache(
         // Removed after the write, not before: a crash between the two would otherwise lose an answer
         // the cache already had, and the worst case of this order is one duplicate that lives on.
         if (replaced != null && store.remove(replaced.id) && observed) {
-            emit(CacheEvent.Eviction(replaced.scope, replaced.prompt, replaced.id, EvictionCause.NEAR_DUPLICATE))
+            emit(CacheEvent.Eviction(scope, replaced.prompt, replaced.id, EvictionCause.NEAR_DUPLICATE))
         }
         writeCount.addAndFetch(1)
         // The prompt now resolves to this entry, so the exact layer can answer a repeat of it.
@@ -1460,7 +1558,7 @@ public class SemanticCache(
         // The prompt is now answerable from the store, so its "recently missed" note is stale — drop it
         // so a later lookup embeds fresh rather than reusing a vector for a miss that no longer holds.
         negativeCache?.remove(entry.scope, entry.prompt)
-        if (observed) emit(CacheEvent.Write(entry.scope, entry.prompt, entry.id))
+        if (observed) emit(CacheEvent.Write(scope, entry.prompt, entry.id))
     }
 
     /**

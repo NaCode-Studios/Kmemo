@@ -186,14 +186,23 @@ val advice = when (val result = cache.lookup(prompt)) {
 }
 ```
 
-### Scopes and tenants
+### Context, scopes and tenants
 
-Anything that changes what a correct answer looks like belongs in the scope: model, temperature, system
-prompt, language.
+The question is compared by meaning. Whatever else the answer depends on goes in `context` and has to be
+identical: the model, the system prompt, the earlier turns, a retrieved document.
 
 ```kotlin
-cache.getOrPut(prompt, scope = "gpt-4o|t=0.0|v3") { llm.complete(it) }
+cache.getOrPut(question, context = listOf(model, systemPrompt) + earlierTurns) { llm.complete(it) }
 ```
+
+Keep all of that out of the prompt. It is most of the text, so two unrelated questions with the same
+document in front of them look like one question, and on
+[a retrieval pipeline](docs/MEASUREMENTS.md#what-a-cache-removes-from-a-retrieval-pipeline-and-what-it-gets-wrong-there)
+that served 380 wrong answers against 3. The Spring AI advisor and the LangChain4j wrapper fill in the
+context for you.
+
+A `scope` says who shares answers, a language or a product for example. Thresholds, prices and `clear` go by
+scope.
 
 A customer is not a scope. `forTenant` returns a view with its own key space, and with `requireTenant` on, a
 call that did not come through a view is refused, so a forgotten argument cannot leak an answer.
@@ -227,6 +236,20 @@ val cache = semanticCache(embedder) {
 }
 
 cache.stats().savings["gpt-4o"]   // amount, currency, hits, tokens
+```
+
+`getOrCompute` is the `getOrPut` that hears about the call once it is over: what it cost, and whether the
+answer is worth keeping. One cut off at the token limit is not.
+
+```kotlin
+cache.getOrCompute(prompt, scope = "gpt-4o") {
+    val reply = llm.chat(it)
+    ComputedAnswer(
+        response = reply.text,
+        metadata = mapOf("outputTokens" to reply.outputTokens.toString()),
+        cacheable = reply.finishReason == "stop",
+    )
+}
 ```
 
 ### Before production

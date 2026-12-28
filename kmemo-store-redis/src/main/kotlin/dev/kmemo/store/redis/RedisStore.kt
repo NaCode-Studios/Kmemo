@@ -170,12 +170,15 @@ public class RedisStore(
     }
 
     override suspend fun size(scope: String?): Int {
+        val live = "@$EXPIRES_AT:[(${clock.now().toEpochMilliseconds()} +inf]"
+        return count(if (scope == null) live else "(@$SCOPE:{${escapeTag(scope)}} $live)")
+    }
+
+    override suspend fun sizeByTag(tag: String): Int =
+        count("(@$TAGS:{${escapeTag(tag)}} @$EXPIRES_AT:[(${clock.now().toEpochMilliseconds()} +inf])")
+
+    private suspend fun count(filter: String): Int {
         if (indexDimensions == -1) return 0
-        val filter = if (scope == null) {
-            "@$EXPIRES_AT:[(${clock.now().toEpochMilliseconds()} +inf]"
-        } else {
-            "(@$SCOPE:{${escapeTag(scope)}} @$EXPIRES_AT:[(${clock.now().toEpochMilliseconds()} +inf])"
-        }
         val args = CommandArgs(CODEC)
             .add(indexName).add(filter)
             .add("LIMIT").add(0L).add(0L)

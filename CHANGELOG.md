@@ -6,6 +6,44 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+A question was compared together with everything around it, so a long system prompt, a conversation or a
+retrieved document made any two questions look alike. The Spring AI advisor and the LangChain4j wrapper did this
+on every call, and neither told one model from another. Only the question is compared by meaning now.
+
+Caches filled through either adapter, or through `context`, start cold once. Code written against `2.4` needs
+no change and no recompiling. See the [migration guide](docs/MIGRATION.md).
+
+### Added
+
+- `SemanticCache.getOrCompute` (M69), a `getOrPut` whose block returns a `ComputedAnswer`: the text, the
+  metadata known only after the call, and whether to keep it. It returns a `ServedAnswer`, which carries the
+  hit when there was one. `TenantedCache` has it too.
+- A constructor of `KmemoAdvisor` and one of `CachingChatModel` that take a `RequestContext` (M69), to change
+  what has to be identical or to leave a request uncached. `contextOf` is the default and the place to start.
+- `CacheStore.sizeByTag` (M69), with a default that throws. All the stores here implement it, and the
+  conformance suite tests it.
+
+### Changed
+
+- `context` on `lookup`, `get`, `explain` and `getOrPut` has to be identical (M69). It used to be embedded with
+  the prompt. On the retrieval corpus, comparing the question and the document as one text serves 380 wrong
+  answers, and asking for the same document serves 3.
+- `KmemoAdvisor` and `CachingChatModel` store the model and the token counts with an answer (M69), so `prices`
+  turns their hits into a saving, and a hit names the model that answered.
+
+### Fixed
+
+- `KmemoAdvisor` and `CachingChatModel` served one model's answer to a caller of another (M69), prose to a
+  caller who had asked for JSON, and in Spring AI the answer about one image to a question about another.
+- Both adapters cached answers cut off at the token limit and answers that asked for a tool to be run (M69).
+  A tool request came back from the cache as text, and the tool never ran.
+- Both adapters embedded every question twice on a miss (M69), and callers asking the same thing at the same
+  time each paid for a model call.
+- `CachingChatModel` failed on `chatAsync` and on `chat(request, options)` (M69), and it hid the capabilities
+  and the default parameters of the model it wraps.
+- `HnswStore` keeps nothing of a scope whose last entry was invalidated by tag (M69). It used to keep the graph
+  in memory, and failed on the next entry if the embedding model had changed in between.
+
 ## [2.4.1] - 2026-12-25
 
 ### Added

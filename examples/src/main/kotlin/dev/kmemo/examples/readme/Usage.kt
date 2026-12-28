@@ -1,6 +1,7 @@
 package dev.kmemo.examples.readme
 
 import dev.kmemo.CacheLookup
+import dev.kmemo.ComputedAnswer
 import dev.kmemo.Embedder
 import dev.kmemo.MissReason
 import dev.kmemo.ResponseCodec
@@ -23,9 +24,12 @@ import kotlin.time.Duration.Companion.hours
 internal interface Provider {
     suspend fun embed(text: String): FloatArray
     suspend fun complete(prompt: String): String
+    suspend fun chat(prompt: String): Reply
     fun stream(prompt: String): Flow<String>
     suspend fun extractWeather(prompt: String): Weather
 }
+
+internal class Reply(val text: String, val outputTokens: Int, val finishReason: String)
 
 internal class Weather(val city: String, val celsius: Double)
 
@@ -60,9 +64,16 @@ internal suspend fun miss(cache: SemanticCache, prompt: String): String {
     return advice
 }
 
-internal suspend fun scope(cache: SemanticCache, llm: Provider, prompt: String) {
-    // region scope
-    cache.getOrPut(prompt, scope = "gpt-4o|t=0.0|v3") { llm.complete(it) }
+internal suspend fun context(
+    cache: SemanticCache,
+    llm: Provider,
+    model: String,
+    systemPrompt: String,
+    earlierTurns: List<String>,
+    question: String,
+) {
+    // region context
+    cache.getOrPut(question, context = listOf(model, systemPrompt) + earlierTurns) { llm.complete(it) }
     // endregion
 }
 
@@ -116,4 +127,17 @@ internal fun observed(embedder: Embedder, registry: MeterRegistry): Any? {
     cache.stats().savings["gpt-4o"]   // amount, currency, hits, tokens
     // endregion
     return cache.stats().savings["gpt-4o"]
+}
+
+internal suspend fun cost(cache: SemanticCache, llm: Provider, prompt: String) {
+    // region cost
+    cache.getOrCompute(prompt, scope = "gpt-4o") {
+        val reply = llm.chat(it)
+        ComputedAnswer(
+            response = reply.text,
+            metadata = mapOf("outputTokens" to reply.outputTokens.toString()),
+            cacheable = reply.finishReason == "stop",
+        )
+    }
+    // endregion
 }

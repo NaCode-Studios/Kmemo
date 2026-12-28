@@ -4,6 +4,7 @@ import dev.kmemo.CacheEntry
 import dev.kmemo.CacheStore
 import dev.kmemo.EntryCipher
 import dev.kmemo.ScoredEntry
+import dev.kmemo.internal.ContextPartition
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -57,17 +58,18 @@ public class EncryptedStore(
     private var probed = false
 
     override suspend fun put(entry: CacheEntry) {
-        refuseDeterministicCiphers(entry.scope)
+        val scope = ContextPartition.scopeOf(entry.scope)
+        refuseDeterministicCiphers(scope)
         delegate.put(
             CacheEntry(
                 id = entry.id,
                 scope = entry.scope,
-                prompt = cipher.encrypt(entry.prompt, entry.scope),
+                prompt = cipher.encrypt(entry.prompt, scope),
                 // The chunk boundaries travel inside the ciphertext rather than beside it. Left outside
                 // they would be a plaintext description of the shape of the answer, and CacheEntry
                 // rightly refuses to hold lengths that no longer sum to the text it is holding, which
                 // ciphertext never will.
-                response = cipher.encrypt(envelope(entry.chunkLengths, entry.response), entry.scope),
+                response = cipher.encrypt(envelope(entry.chunkLengths, entry.response), scope),
                 embedding = entry.embedding,
                 createdAt = entry.createdAt,
                 metadata = entry.metadata,
@@ -89,6 +91,8 @@ public class EncryptedStore(
     override suspend fun invalidateByTag(tag: String, scope: String?): Int =
         delegate.invalidateByTag(tag, scope)
 
+    override suspend fun sizeByTag(tag: String): Int = delegate.sizeByTag(tag)
+
     override suspend fun clear(scope: String?) {
         delegate.clear(scope)
     }
@@ -96,11 +100,12 @@ public class EncryptedStore(
     override suspend fun size(scope: String?): Int = delegate.size(scope)
 
     private suspend fun decrypted(entry: CacheEntry): CacheEntry {
-        val (lengths, response) = unwrap(cipher.decrypt(entry.response, entry.scope))
+        val scope = ContextPartition.scopeOf(entry.scope)
+        val (lengths, response) = unwrap(cipher.decrypt(entry.response, scope))
         return CacheEntry(
             id = entry.id,
             scope = entry.scope,
-            prompt = cipher.decrypt(entry.prompt, entry.scope),
+            prompt = cipher.decrypt(entry.prompt, scope),
             response = response,
             embedding = entry.embedding,
             createdAt = entry.createdAt,

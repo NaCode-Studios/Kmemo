@@ -401,6 +401,27 @@ public abstract class CacheStoreContract {
         assertEquals(1, store.size())
     }
 
+    /**
+     * What `SemanticCache.size(scope)` counts entries keyed on a context with. A store that throws here
+     * has to throw rather than answer `0`, which would report a scope full of them as empty.
+     */
+    @Test
+    public fun `sizeByTag counts the entries carrying the tag in every scope`(): TestResult = runTest {
+        val store = createStore()
+        store.put(entry("a", scope = "one", tags = setOf("price-list")))
+        store.put(entry("b", scope = "two", tags = setOf("price-list", "policy")))
+        store.put(entry("c", scope = "two"))
+
+        if (!supportsTagInvalidation) {
+            assertFailsWith<UnsupportedOperationException> { store.sizeByTag("price-list") }
+            return@runTest
+        }
+
+        assertEquals(2, store.sizeByTag("price-list"))
+        assertEquals(1, store.sizeByTag("policy"))
+        assertEquals(0, store.sizeByTag("no-such-tag"))
+    }
+
     @Test
     public fun `an entry keeps its tags through a round trip`(): TestResult = runTest {
         if (!supportsTagInvalidation) return@runTest

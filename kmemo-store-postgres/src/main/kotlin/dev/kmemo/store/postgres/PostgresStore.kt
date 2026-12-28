@@ -164,6 +164,18 @@ public class PostgresStore(
         }
     }
 
+    override suspend fun sizeByTag(tag: String): Int = withConnection { connection ->
+        val sql = "SELECT count(*) FROM $table WHERE tags @> ARRAY[?]::text[] " +
+            "AND (expires_at IS NULL OR expires_at > ?)"
+        connection.prepareStatement(sql).use { statement ->
+            statement.setString(1, tag)
+            statement.setObject(2, now())
+            statement.executeQuery().use { rows ->
+                if (rows.next()) rows.getInt(1) else 0
+            }
+        }
+    }
+
     /** The streamed chunk boundaries, or none for a row written before 2.1.0 or never streamed. */
     private fun decodeChunkLengths(array: java.sql.Array?): List<Int> {
         val raw = array?.array as? Array<*> ?: return emptyList()

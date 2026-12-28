@@ -32,6 +32,7 @@ public abstract class dev/kmemo/tck/CacheStoreContract {
 	public final fun search round-trips the embedder that wrote the entry ()V
 	public final fun search similarities are non-increasing ()V
 	public final fun size counts one scope and the whole store ()V
+	public final fun sizeByTag counts the entries carrying the tag in every scope ()V
 	public final fun touch on a present entry is safe and keeps it findable ()V
 	public final fun touch on an absent id does nothing ()V
 	public final fun without a ttl an entry never expires ()V

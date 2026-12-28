@@ -101,7 +101,7 @@ public class HnswStore(
      * Drops every entry carrying [tag], optionally narrowed to [scope].
      *
      * As with [remove], the graph nodes are left as stale waypoints and filtered on read; compaction
-     * reclaims them. Bulk invalidation is rare and rebuilding the graph on it would cost far more than
+     * reclaims them, and a scope with no entry left loses its graph. Bulk invalidation is rare and rebuilding the graph on it would cost far more than
      * the reads it saves.
      */
     override suspend fun invalidateByTag(tag: String, scope: String?): Int = mutex.withLock {
@@ -109,8 +109,15 @@ public class HnswStore(
             tag in it.entry.tags && (scope == null || it.entry.scope == scope)
         }
         for (held in doomed) entries.remove(held.entry.id)
+        // A graph with nothing live in it is only memory, and it would refuse vectors of another length.
+        if (doomed.isNotEmpty()) indexes.keys.retainAll(entries.values.mapTo(HashSet()) { it.entry.scope })
         if (entries.isEmpty()) dimensions = -1
         doomed.size
+    }
+
+    override suspend fun sizeByTag(tag: String): Int = mutex.withLock {
+        val now = clock.now()
+        entries.values.count { tag in it.entry.tags && !isExpired(it, now) }
     }
 
     override suspend fun clear(scope: String?): Unit = mutex.withLock {

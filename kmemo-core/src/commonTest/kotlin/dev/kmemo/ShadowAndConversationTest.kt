@@ -124,7 +124,7 @@ class ShadowAndConversationTest {
         cache.getOrPut("and now", context = history) { "now add the tests" }
 
         assertNull(cache.explain("and now", context = history).decision, "the lookup is a hit")
-        assertEquals(MissReason.BELOW_THRESHOLD, cache.explain("and now").decision)
+        assertEquals(MissReason.EMPTY_SCOPE, cache.explain("and now").decision)
     }
 
     @Test

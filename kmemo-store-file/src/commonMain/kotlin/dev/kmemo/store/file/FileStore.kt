@@ -146,6 +146,11 @@ public class FileStore(
         return removed
     }
 
+    override suspend fun sizeByTag(tag: String): Int {
+        loaded()
+        return index.sizeByTag(tag)
+    }
+
     override suspend fun clear(scope: String?) {
         loaded()
         index.clear(scope)
